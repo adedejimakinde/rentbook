@@ -4,6 +4,8 @@ from django import forms
 from django.contrib import admin, messages
 from django.core.exceptions import ValidationError
 from django.forms import BaseInlineFormSet
+from django.urls import reverse
+from django.utils.html import format_html
 from unfold.admin import ModelAdmin, TabularInline
 
 from apps.catalogue.models import Category, Item, ItemImage, ItemVariant, Package, PackageItem
@@ -107,16 +109,22 @@ class ItemAdminForm(forms.ModelForm):
             "caution_fee",
             "is_featured",
             "needs_power",
+            "image_style",
             "is_active",
         ]
 
     def __init__(self, *args, **kwargs):
         super().__init__(*args, **kwargs)
+        self.fields["image_style"].required = False
         if self.instance.pk:
             self.initial["whats_included_text"] = "\n".join(self.instance.whats_included)
             self.initial["specs_text"] = "\n".join(
                 f"{spec['name']}: {spec['value']}" for spec in self.instance.specs
             )
+
+    def clean_image_style(self):
+        """Keep the current style (or the default) when the field is left out."""
+        return self.cleaned_data.get("image_style") or self.instance.image_style
 
     def clean(self):
         cleaned = super().clean()
@@ -142,12 +150,32 @@ class ItemAdminForm(forms.ModelForm):
 @admin.register(Item)
 class ItemAdmin(ModelAdmin):
     form = ItemAdminForm
-    list_display = ["name", "category", "base_price", "caution_fee", "is_featured", "is_active"]
-    list_filter = ["is_active", "is_featured", "category"]
+    list_display = [
+        "name",
+        "category",
+        "base_price",
+        "caution_fee",
+        "image_style",
+        "is_featured",
+        "is_active",
+        "photos_link",
+    ]
+    list_filter = ["is_active", "is_featured", "image_style", "category"]
     list_select_related = ["category"]
     search_fields = ["name", "description"]
     prepopulated_fields = {"slug": ["name"]}
     inlines = [ItemVariantInline, ItemImageInline]
+
+    readonly_fields = ["photos_link"]
+
+    @admin.display(description="Photos")
+    def photos_link(self, item):
+        """Link to the phone-friendly photo screen: upload, set the main photo, delete."""
+        if item is None or not item.pk:
+            return "Save the item first, then add photos."
+        return format_html(
+            '<a href="{}">Manage photos</a>', reverse("dashboard:item_photos", args=[item.pk])
+        )
 
     def save_formset(self, request, form, formset, change):
         """Save variants under their row locks and warn about bookings left short."""

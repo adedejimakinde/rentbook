@@ -9,7 +9,8 @@ from django.views.decorators.vary import vary_on_headers
 from apps.bookings.services.cart import subtotal as cart_subtotal
 from apps.catalogue.models import Category, ItemImage, Package
 from apps.catalogue.services import listing
-from apps.core.services import get_event_date, get_event_zip, set_event_date
+from apps.core import site_settings
+from apps.core.services import get_event_date, get_event_place, set_event_date
 
 GALLERY_PAGE_SIZE = 24
 
@@ -52,7 +53,7 @@ def catalogue(request, category_slug=None):
         "categories": listing.categories_with_items(),
         "page": page,
         "event_date": event_date,
-        "event_zip": get_event_zip(request),
+        "event_place": get_event_place(request),
         "date_error": date_error,
         "statuses": listing.item_statuses(page.object_list, event_date) if event_date else {},
         "meta_title": title,
@@ -114,9 +115,19 @@ def item_detail(request, slug):
             or f"Rent a {item.name.lower()} for your event in the DFW area.",
             "meta_image": cover,
             "meta_type": "product",
+            "show_photo_note": site_settings.get().show_photo_note,
         }
     )
     return render(request, "catalogue/item_detail.html", context)
+
+
+@require_GET
+def option_picker(request, slug):
+    """HTMX partial: a compact option picker for adding a related item to the cart."""
+    item = get_object_or_404(listing.active_items(), slug=slug)
+    return render(
+        request, "catalogue/_option_picker.html", {"item": item, "variants": item.variants.all()}
+    )
 
 
 @require_GET
@@ -137,7 +148,7 @@ def package_list(request):
             "packages": packages,
             "meta_title": "Party rental packages",
             "meta_description": "Ready-made rental bundles for DFW parties, weddings and "
-            "corporate events, so you can book one package instead of piecing items together.",
+            "corporate events, so you can rent one package instead of piecing items together.",
         },
     )
 

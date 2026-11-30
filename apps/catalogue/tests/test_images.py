@@ -33,11 +33,11 @@ def render_picture(photo, **extra):
     return template.render(Context({"photo": photo, **extra}))
 
 
-def test_renditions_cover_three_widths_and_three_formats(upload):
+def test_renditions_cover_four_widths_and_three_formats(upload):
     photo = make_photo(upload, size=(3000, 1500))
 
     combos = {(r["format"], r["width"]) for r in photo.renditions}
-    assert combos == {(f, w) for f in ("avif", "webp", "jpeg") for w in (400, 800, 1200)}
+    assert combos == {(f, w) for f in ("avif", "webp", "jpeg") for w in (400, 600, 800, 1200)}
     assert photo.renditions_ready
     for rendition in photo.renditions:
         with Image.open(photo.image.storage.path(rendition["name"])) as stored:
@@ -76,7 +76,7 @@ def test_no_exif_or_gps_remains_in_any_stored_file(upload, media_root):
     make_photo(upload, size=(1500, 1000), orientation=6, gps=True)
 
     files = stored_files(media_root)
-    assert len(files) == 1 + 3 * 3
+    assert len(files) == 1 + 4 * 3  # original + (400, 600, 800, 1000) x three formats
     for path in files:
         with Image.open(path) as stored:
             assert len(stored.getexif()) == 0, path.name

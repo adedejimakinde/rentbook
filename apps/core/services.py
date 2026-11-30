@@ -1,4 +1,4 @@
-"""Shared site services: the visitor's chosen event date and ZIP, and contact email."""
+"""Shared site services: the visitor's chosen event date and address, and contact email."""
 
 import time
 from datetime import date
@@ -7,12 +7,13 @@ from django.conf import settings
 from django.core.cache import cache
 from django.core.mail import EmailMessage
 
-from apps.bookings.models import normalise_zip
+from apps.bookings.services import geocoding
 from apps.bookings.services.availability import notice_problem
 from apps.bookings.services.quote import zone_for_zip
 
 EVENT_DATE_KEY = "event_date"
 ZIP_KEY = "event_zip"
+ADDRESS_KEY = "event_address"
 
 
 def parse_date(text):
@@ -56,28 +57,66 @@ def get_event_zip(request):
     return request.session.get(ZIP_KEY, "")
 
 
-def quick_check(request, date_text, zip_text):
-    """Validate an event date and delivery ZIP from the home page, remembering good values.
+def get_event_address(request):
+    """The delivery Address chosen earlier in this session, or None."""
+    data = request.session.get(ADDRESS_KEY)
+    return geocoding.Address.from_session(data) if isinstance(data, dict) else None
 
-    Returns a dict with ``event_date``, ``zip_code``, ``zone`` (the DeliveryZone serving the
-    ZIP, or None) and an error message for each part that failed.
+
+def get_event_place(request):
+    """A short label for where the event is: the city, else "ZIP 75204", else ""."""
+    address = get_event_address(request)
+    if address and address.city:
+        return address.city
+    zip_code = get_event_zip(request)
+    return f"ZIP {zip_code}" if zip_code else ""
+
+
+def remember_address(request, address):
+    """Store a checked delivery address and its ZIP for the rest of the visit."""
+    request.session[ADDRESS_KEY] = address.to_session()
+    request.session[ZIP_KEY] = address.zip_code
+
+
+def set_event_address(request, address_text, zip_text=""):
+    """Check a typed delivery address and remember it. Returns a geocoding.Resolution.
+
+    When the lookup fails, ``needs_zip`` is set and the page asks for the ZIP; with
+    ``zip_text`` filled in, the address is kept as typed with that ZIP.
+    """
+    current = get_event_address(request)
+    text = geocoding.clean_text(address_text)
+    if current and current.text == text and not (zip_text or "").strip():
+        return geocoding.Resolution(address=current)
+    resolution = geocoding.resolve(text, zip_text)
+    if resolution.address is not None:
+        remember_address(request, resolution.address)
+    return resolution
+
+
+def quick_check(request, date_text, address_text, zip_text=""):
+    """Validate an event date and delivery address from the home page, remembering both.
+
+    Returns a dict with ``event_date``, ``address``, ``zip_code``, ``zone`` (the
+    DeliveryZone serving the ZIP, or None), ``needs_zip`` when the address lookup failed,
+    and an error message for each part that failed.
     """
     date_error = set_event_date(request, date_text)
     if not (date_text or "").strip():
         date_error = "Choose your event date."
-    zip_code = normalise_zip(zip_text)
-    zip_error = "" if zip_code else "Enter a 5-digit ZIP code."
-    zone = None
-    if zip_code:
-        if request.session.get(ZIP_KEY) != zip_code:
-            request.session[ZIP_KEY] = zip_code
-        zone = zone_for_zip(zip_code)
+    resolution = set_event_address(request, address_text, zip_text)
+    address = resolution.address
+    zip_code = address.zip_code if address else ""
     return {
         "event_date": get_event_date(request) if not date_error else None,
         "date_error": date_error,
+        "address_text": geocoding.clean_text(address_text),
+        "address": address,
         "zip_code": zip_code,
-        "zip_error": zip_error,
-        "zone": zone,
+        "address_error": resolution.error,
+        "needs_zip": resolution.needs_zip,
+        "zip_hint": (zip_text or "").strip() or resolution.zip_hint,
+        "zone": zone_for_zip(zip_code) if zip_code else None,
     }
 
 
@@ -165,64 +204,95 @@ EVENT_TYPES = [
     "Holiday parties",
 ]
 
-# Home hero tabs. Each points at a category slug; the tab uses that category's photo and
-# link when the category exists, and the full catalogue otherwise.
+# Home hero tabs. Each links to a category (the full catalogue when it does not exist) and
+# shows the owner's photo for that tab from Site settings, or the purple placeholder.
 EVENT_TABS = [
     {
         "key": "birthdays",
         "label": "Birthdays",
         "eyebrow": "Backyard birthdays",
         "title": "Big party. Zero hauling.",
-        "text": "Bounce houses, combos and treats delivered, set up and picked up across DFW.",
+        "text": "Bounce houses, water slides and soft play delivered, set up and picked up "
+        "across DFW.",
         "cta": "Shop inflatables",
-        "category": "bounce-houses-and-inflatables",
+        "category": "inflatables",
+        "slot": "hero_birthdays",
     },
     {
         "key": "weddings",
         "label": "Weddings",
         "eyebrow": "Weddings and receptions",
         "title": "Seat every guest beautifully.",
-        "text": "Chiavari chairs, round tables, linen and backdrops, set up before you arrive.",
-        "cta": "Shop chairs",
-        "category": "chairs",
+        "text": "Chiavari chairs, banquet tables, tents and floral backdrops, set up before "
+        "you arrive.",
+        "cta": "Shop seating",
+        "category": "seating",
+        "slot": "hero_weddings",
     },
     {
         "key": "church-school",
         "label": "Church & school",
         "eyebrow": "Church and school events",
         "title": "Fun days made easy.",
-        "text": "Inflatables, canopies, tables and chairs for fairs, field days and picnics.",
+        "text": "Inflatables, games, tents, tables and chairs for fairs, field days and picnics.",
         "cta": "Shop tables",
         "category": "tables",
+        "slot": "hero_church_school",
     },
     {
-        "key": "concessions",
-        "label": "Concessions",
-        "eyebrow": "Treats and concessions",
-        "title": "Popcorn and cotton candy, on us to set up.",
-        "text": "Concession machines delivered ready to run, with supplies on request.",
-        "cta": "Shop concessions",
-        "category": "concessions",
+        "key": "celebrations",
+        "label": "Celebrations",
+        "eyebrow": "Graduations, showers and more",
+        "title": "Make it a celebration.",
+        "text": "A 360 photo booth, floral backdrops and treat machines, delivered ready to go.",
+        "cta": "Shop backdrops and decor",
+        "category": "backdrops-decor",
+        "slot": "hero_celebrations",
     },
 ]
 
 
+def site_image(slot):
+    """The processed SiteImage for a slot, or None."""
+    from apps.core.models import SiteImage
+
+    return SiteImage.objects.filter(slot=slot, renditions_ready=True).first()
+
+
+def hero_images():
+    """{slot: SiteImage} for the hero tabs that have a processed photo. One query."""
+    from apps.core.models import SiteImage
+
+    slots = [tab["slot"] for tab in EVENT_TABS]
+    return {
+        image.slot: image
+        for image in SiteImage.objects.filter(slot__in=slots, renditions_ready=True)
+    }
+
+
 def event_tabs(categories):
-    """The hero tabs with each tab's link and photo taken from the given categories."""
+    """The hero tabs, each with its category link and its photo (or None)."""
     by_slug = {category.slug: category for category in categories}
+    photos = hero_images()
     tabs = []
     for tab in EVENT_TABS:
         category = by_slug.get(tab["category"])
-        image = category if category is not None and category.renditions_ready else None
         tabs.append(
             {
                 **tab,
                 "url": category.get_absolute_url() if category else "",
-                "image": image,
-                "image_name": category.name if category else tab["label"],
+                "image": photos.get(tab["slot"]),
+                "image_name": tab["label"],
             }
         )
     return tabs
+
+
+def active_team():
+    """Active team members for the About page, in the owner's order."""
+    from apps.core.models import TeamMember
+
+    return list(TeamMember.objects.filter(is_active=True))
 
 
 def published_reviews(limit=12):

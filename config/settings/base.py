@@ -1,5 +1,6 @@
 """Settings shared by every environment. All configuration comes from env vars."""
 
+import os
 from decimal import Decimal
 from pathlib import Path
 
@@ -189,7 +190,10 @@ MANUAL_PAY_HOLD_HOURS = env.int("MANUAL_PAY_HOLD_HOURS", default=24)
 # Payment details shown to customers who choose a manual method.
 ZELLE_RECIPIENT = env("ZELLE_RECIPIENT", default="")
 ZELLE_NAME = env("ZELLE_NAME", default="")
-CASHAPP_TAG = env("CASHAPP_TAG", default="")
+# Read without django-environ's "$VAR" interpolation: a Cash App tag starts with "$".
+# Written with or without the "$" in .env; shown to customers with it.
+_cashapp_tag = os.environ.get("CASHAPP_TAG", "").strip().strip("'\"").lstrip("$")
+CASHAPP_TAG = f"${_cashapp_tag}" if _cashapp_tag else ""
 BANK_NAME = env("BANK_NAME", default="")
 BANK_ACCOUNT_NAME = env("BANK_ACCOUNT_NAME", default="")
 BANK_ACCOUNT_NUMBER = env("BANK_ACCOUNT_NUMBER", default="")

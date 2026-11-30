@@ -5,7 +5,8 @@ from functools import wraps
 
 from django.conf import settings
 from django.contrib import admin, messages
-from django.core.exceptions import PermissionDenied
+from django.core.exceptions import PermissionDenied, ValidationError
+from django.db.models import Count, Prefetch
 from django.http import Http404, HttpResponse
 from django.shortcuts import get_object_or_404, redirect, render
 from django.utils import timezone
@@ -13,8 +14,11 @@ from django.views.decorators.http import require_POST
 
 from apps.bookings.models import Booking
 from apps.bookings.services import lifecycle
+from apps.catalogue.models import Item, ItemImage
+from apps.catalogue.services import photos
 from apps.core import site_settings
 from apps.dashboard import navigation
+from apps.dashboard.forms import PhotoUploadForm
 from apps.dashboard.services import calendar as calendar_service
 from apps.dashboard.services import crew, overview, runsheet, switches
 from apps.dashboard.services.visibility import visibility_for
@@ -207,3 +211,71 @@ def resolve_attention(request, booking_id):
     else:
         messages.success(request, f"Booking #{booking.pk} resolved.")
     return redirect("admin:index")
+
+
+PHOTOS = "catalogue.change_item"
+
+
+@staff_view(PHOTOS)
+def photo_items(request):
+    """Every item with its main photo and photo count, to pick one to update."""
+    items = _photo_items()
+    return render(request, "dashboard/photo_items.html", _context(request, "", items=items))
+
+
+@staff_view(PHOTOS)
+def item_photos(request, item_id):
+    """One item's photos: upload new ones, choose the main photo, delete old ones."""
+    item = get_object_or_404(Item, pk=item_id)
+    form = PhotoUploadForm()
+    if request.method == "POST":
+        form = PhotoUploadForm(request.POST, request.FILES)
+        if form.is_valid():
+            try:
+                added = photos.add_photos(item, form.cleaned_data["photos"])
+            except ValidationError as error:
+                form.add_error("photos", error.messages[0] if error.messages else "Bad photo.")
+            else:
+                messages.success(
+                    request,
+                    f"Added {len(added)} photo{'s' if len(added) != 1 else ''}. "
+                    "Sizes are being made; they show here in a minute.",
+                )
+                return redirect("dashboard:item_photos", item_id=item.pk)
+    context = _context(
+        request,
+        "",
+        item=item,
+        photos=list(item.images.order_by("-is_primary", "sort_order", "pk")),
+        form=form,
+    )
+    return render(request, "dashboard/item_photos.html", context)
+
+
+@require_POST
+@staff_view(PHOTOS)
+def item_photo_action(request, item_id, photo_id, action):
+    """Set a photo as the main photo, or delete it."""
+    photo = get_object_or_404(ItemImage, pk=photo_id, item_id=item_id)
+    if action == "primary":
+        photos.set_primary(photo)
+        messages.success(request, "Main photo updated.")
+    elif action == "delete":
+        photos.delete_photo(photo)
+        messages.success(request, "Photo deleted.")
+    else:
+        raise Http404
+    return redirect("dashboard:item_photos", item_id=item_id)
+
+
+def _photo_items():
+    return list(
+        Item.objects.select_related("category")
+        .prefetch_related(
+            Prefetch(
+                "images", queryset=ItemImage.objects.order_by("-is_primary", "sort_order", "pk")
+            )
+        )
+        .annotate(photo_count=Count("images"))
+        .order_by("-is_active", "category__sort_order", "name")
+    )

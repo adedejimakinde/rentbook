@@ -23,6 +23,15 @@ def change_url():
 def form_data(**overrides):
     row = site_settings.get()
     data = {name: "on" for name in FIELDS if getattr(row, name)}
+    data["founder_name"] = row.founder_name
+    data.update(
+        {
+            "images-TOTAL_FORMS": "0",
+            "images-INITIAL_FORMS": "0",
+            "images-MIN_NUM_FORMS": "0",
+            "images-MAX_NUM_FORMS": "5",
+        }
+    )
     for name, value in overrides.items():
         if value:
             data[name] = "on"

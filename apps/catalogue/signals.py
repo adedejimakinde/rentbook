@@ -7,14 +7,28 @@ from django.dispatch import receiver
 from apps.catalogue.models import Category, ItemImage, Package, PackageItem
 from apps.catalogue.services import images
 from apps.catalogue.tasks import process_image
+from apps.core.models import SiteImage, TeamMember
 from apps.core.services import clear_section_flags
 
+# Every model whose ``image`` goes through the rendition pipeline.
+IMAGE_MODELS = (ItemImage, Category, SiteImage, TeamMember)
 
-@receiver(pre_save, sender=ItemImage)
-@receiver(pre_save, sender=Category)
+
+def _for_image_models(signal):
+    def register(handler):
+        for model in IMAGE_MODELS:
+            signal.connect(handler, sender=model, dispatch_uid=f"{handler.__name__}-{model}")
+        return handler
+
+    return register
+
+
+@_for_image_models(pre_save)
 def strip_metadata_on_upload(sender, instance, **kwargs):
     """Strip EXIF and GPS from a new upload before the original is written to storage."""
-    images.strip_upload_metadata(instance)
+    file_hash = images.strip_upload_metadata(instance)
+    if file_hash and hasattr(instance, "source_hash") and not instance.source_hash:
+        instance.source_hash = file_hash
 
 
 @receiver(post_save, sender=Package)
@@ -28,10 +42,13 @@ def refresh_section_flags(sender, **kwargs):
     transaction.on_commit(clear_section_flags)
 
 
-@receiver(post_save, sender=ItemImage)
-@receiver(post_save, sender=Category)
+@_for_image_models(post_save)
 def queue_image_processing(sender, instance, **kwargs):
-    """Mark renditions stale and queue the task whenever the uploaded file changes."""
+    """Mark renditions stale and queue the task whenever the uploaded file changes.
+
+    Inside ``images.processing_inline()`` the caller processes the image itself, so
+    nothing is queued.
+    """
     if instance.image.name == (getattr(instance, "_loaded_image_name", None) or ""):
         return
     instance._loaded_image_name = instance.image.name
@@ -43,12 +60,13 @@ def queue_image_processing(sender, instance, **kwargs):
         return
     sender.objects.filter(pk=instance.pk).update(renditions_ready=False)
     instance.renditions_ready = False
+    if images.is_processing_inline():
+        return
     label = instance._meta.label_lower
     transaction.on_commit(lambda: process_image.delay(label, instance.pk))
 
 
-@receiver(post_delete, sender=ItemImage)
-@receiver(post_delete, sender=Category)
+@_for_image_models(post_delete)
 def delete_image_files(sender, instance, **kwargs):
     """Remove the original and its renditions from storage with the row."""
     images.delete_renditions(instance)

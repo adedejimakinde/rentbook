@@ -1,14 +1,15 @@
-{% load core_tags %}<form method="post" action="{% url 'core:quick_check' %}" hx-post="{% url 'core:quick_check' %}" hx-target="#quick-check-result" class="grid grid-cols-1 gap-2.5">
+{% load core_tags %}<form id="qc-form" method="post" action="{% url 'core:quick_check' %}" hx-post="{% url 'core:quick_check' %}" hx-target="#quick-check-result" class="grid grid-cols-1 gap-2.5">
   {% csrf_token %}
-  <div class="grid grid-cols-1 gap-2 min-[400px]:grid-cols-[minmax(0,1.3fr)_minmax(0,1fr)]">
+  <div class="grid grid-cols-1 gap-2 min-[400px]:grid-cols-[minmax(0,1fr)_minmax(0,1.5fr)]">
     <div>
       <label for="qc-date" class="label label-caps">Event date</label>
       <input id="qc-date" type="date" name="date" value="{{ event_date|date:'Y-m-d' }}" required class="input">
     </div>
     <div>
-      <label for="qc-zip" class="label label-caps">Delivery ZIP</label>
-      <input id="qc-zip" type="text" name="zip" value="{{ event_zip }}" placeholder="75204" inputmode="numeric" pattern="[0-9]{5}" maxlength="5" autocomplete="postal-code" required class="input">
+      <label for="qc-address" class="label label-caps">Delivery address</label>
+      <input id="qc-address" type="text" name="address" value="{% if event_address %}{{ event_address.text }}{% else %}{{ event_address_text }}{% endif %}" placeholder="Street, city, ZIP" autocomplete="street-address" maxlength="200" required class="input">
     </div>
   </div>
+  {% include "core/_quick_check_zip.html" with needs_zip=result.needs_zip zip_hint=result.zip_hint %}
   <button type="submit" class="btn btn-brand btn-lg btn-block"><span class="min-[400px]:hidden">Check my date</span><span class="hidden min-[400px]:inline">See what's free on your date</span></button>
 </form>

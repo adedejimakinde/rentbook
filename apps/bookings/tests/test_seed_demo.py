@@ -12,9 +12,10 @@ from django.core.management.base import CommandError
 from django.utils import timezone
 
 from apps.bookings.models import Booking, BookingItem, DeliveryZone
-from apps.bookings.services import availability
-from apps.catalogue.models import Item, ItemVariant, Package
-from apps.core.models import Review
+from apps.bookings.services import availability, demo
+from apps.bookings.tests.factories import ItemFactory, ItemVariantFactory
+from apps.catalogue.models import Item, ItemImage, ItemVariant, Package
+from apps.core.models import Review, SiteImage
 from apps.payments.models import Payment
 
 pytestmark = pytest.mark.django_db
@@ -28,9 +29,16 @@ def debug_on(settings):
     settings.DEBUG = True
 
 
-def seed():
+@pytest.fixture(autouse=True)
+def media_root(settings, tmp_path):
+    settings.MEDIA_ROOT = tmp_path / "media"
+    return settings.MEDIA_ROOT
+
+
+def seed(photos=False):
+    """Run seed_demo; photos are left out unless asked for, as importing them is slow."""
     out = StringIO()
-    call_command("seed_demo", stdout=out)
+    call_command("seed_demo", *([] if photos else ["--no-photos"]), stdout=out)
     return out.getvalue()
 
 
@@ -171,3 +179,40 @@ def test_seeded_staff_screens_load(client):
         for path in ("crew/" + today + "/",) + (("", "calendar/") if username == "owner" else ()):
             response = client.get(f"/{django_settings.ADMIN_URL}{path}")
             assert response.status_code == 200, (username, path)
+
+
+def test_demo_catalogue_is_the_twenty_items_from_items_md():
+    seed()
+    active = Item.objects.filter(is_active=True)
+    assert active.count() == 20
+    assert set(active.values_list("slug", flat=True)) == set(demo.PRICING)
+    assert all(item.base_price > 0 for item in active)
+
+
+def test_items_from_an_older_demo_are_switched_off_not_deleted():
+    old = ItemVariantFactory(item=ItemFactory(name="Popcorn machine", slug="popcorn-machine"))
+    seed()
+    old.item.refresh_from_db()
+    assert not old.item.is_active
+
+
+def test_seed_imports_the_photos_and_sets_hero_and_founder_photos(settings):
+    settings.DEBUG = True
+    output = seed(photos=True)
+
+    assert "imported 25 new photos" in output
+    assert ItemImage.objects.count() == 25
+    assert all(image.renditions_ready for image in ItemImage.objects.all())
+    slots = set(SiteImage.objects.values_list("slot", flat=True))
+    assert slots == {
+        SiteImage.Slot.HERO_BIRTHDAYS,
+        SiteImage.Slot.HERO_WEDDINGS,
+        SiteImage.Slot.HERO_CELEBRATIONS,
+        SiteImage.Slot.FOUNDER,
+    }
+    assert SiteImage.objects.get(slot=SiteImage.Slot.HERO_BIRTHDAYS).image.name.startswith(
+        "site/toddler-soft-play-pink"
+    )
+    assert Item.objects.get(slug="chiavari-chair").image_style == Item.ImageStyle.STUDIO
+    assert Item.objects.get(slug="mechanical-bull").image_style == Item.ImageStyle.SCENE
+    assert "imported 0 new photos" in seed(photos=True)

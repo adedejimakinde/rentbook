@@ -16,4 +16,11 @@ urlpatterns = [
     path("crew/mark/<int:booking_id>/", views.crew_mark, name="crew_mark"),
     path("switch/", views.switch, name="switch"),
     path("resolve/<int:booking_id>/", views.resolve_attention, name="resolve_attention"),
+    path("photos/", views.photo_items, name="photo_items"),
+    path("photos/<int:item_id>/", views.item_photos, name="item_photos"),
+    path(
+        "photos/<int:item_id>/<int:photo_id>/<slug:action>/",
+        views.item_photo_action,
+        name="item_photo_action",
+    ),
 ]

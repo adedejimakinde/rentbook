@@ -1,14 +1,14 @@
 {% load static core_tags %}<header class="site-header" x-data="{ open: false }" @keydown.escape.window="open = false">
   <div class="wrap">
     <a href="{% url 'core:home' %}" class="flex min-h-11 shrink-0 items-center" aria-label="{{ business_name }} home">
-      <img src="{% static 'brand/atglace-logo-header-90.webp' %}" srcset="{% static 'brand/atglace-logo-header-90.webp' %} 1x, {% static 'brand/atglace-logo-header-180.webp' %} 2x" width="90" height="48" alt="Atglace Events &amp; Rentals LLC" class="h-12 w-auto">
+      <img src="{% static 'brand/atglace-logo-header-90.webp' %}" srcset="{% static 'brand/atglace-logo-header-90.webp' %} 1x, {% static 'brand/atglace-logo-header-180.webp' %} 2x" width="90" height="48" alt="Atglace Events &amp; Rentals LLC" class="h-10 w-auto min-[360px]:h-12">
     </a>
     <nav class="hidden items-center gap-1 lg:flex" aria-label="Main">
       {% include "core/_nav_links.html" with link_class="nav-link" %}
     </nav>
     <div class="flex items-center gap-1">
       {% include "bookings/_cart_count.html" %}
-      <a href="{% url 'catalogue:list' %}" class="btn btn-primary min-h-11 whitespace-nowrap px-4 text-sm">Book now</a>
+      <a href="{% url 'catalogue:list' %}" class="btn btn-primary min-h-11 whitespace-nowrap px-3 text-sm min-[360px]:px-4">Shop rentals</a>
       <button type="button" class="icon-btn border-0 lg:hidden" @click="open = !open" :aria-expanded="open.toString()" aria-expanded="false" aria-controls="mobile-menu" aria-label="Menu">
         <span x-show="!open">{% icon "menu" 24 %}</span><span x-show="open" x-cloak>{% icon "close" 24 %}</span>
       </button>

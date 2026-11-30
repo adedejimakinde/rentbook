@@ -10,7 +10,7 @@
       <summary class="flex min-h-[52px] cursor-pointer items-center gap-3 px-3.5 py-2">
         <span class="text-brand">{% icon "calendar" 20 %}</span>
         <span class="flex min-w-0 flex-1 flex-col">
-          {% if event_date %}<span class="text-[14px] font-bold">{{ event_date|date:"D, M j" }}{% if event_zip %} · ZIP {{ event_zip }}{% endif %}</span><span class="text-caption font-medium text-ink-muted">Showing what is free on {{ event_date|date:"l, F j" }}</span>
+          {% if event_date %}<span class="text-[14px] font-bold">{{ event_date|date:"D, M j" }}{% if event_place %} · {{ event_place }}{% endif %}</span><span class="text-caption font-medium text-ink-muted">Showing what is free on {{ event_date|date:"l, F j" }}</span>
           {% else %}<span class="text-[14px] font-bold">Pick your event date</span><span class="text-caption font-medium text-ink-muted">See what is free on your date</span>{% endif %}
         </span>
         <span class="text-small font-bold text-brand group-open:hidden">{% if event_date %}Change{% else %}Choose{% endif %}</span><span class="hidden text-small font-bold text-brand group-open:inline">Close</span>

@@ -1,0 +1,4 @@
+<div id="qc-zip-wrap"{% if oob %} hx-swap-oob="true"{% endif %}>{% if needs_zip %}
+  <label for="qc-zip" class="label label-caps">Delivery ZIP</label>
+  <input id="qc-zip" type="text" name="zip" value="{{ zip_hint }}" placeholder="75204" inputmode="numeric" pattern="[0-9]{5}" maxlength="5" autocomplete="postal-code" required class="input">
+{% endif %}</div>

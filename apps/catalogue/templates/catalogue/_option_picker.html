@@ -1,0 +1,10 @@
+<form method="post" action="{% url 'bookings:cart_add' %}" hx-post="{% url 'bookings:cart_add' %}" hx-target="#related-add-{{ item.pk }}" class="relative rounded-md bg-surface-soft p-2.5">
+  {% csrf_token %}<input type="hidden" name="kind" value="variant"><input type="hidden" name="quantity" value="1"><input type="hidden" name="compact" value="1">
+  <fieldset>
+    <legend class="mb-1.5 text-caption font-bold">Choose an option</legend>
+    <div class="flex flex-wrap gap-1.5">
+      {% for variant in variants %}<label class="cursor-pointer"><input type="radio" name="id" value="{{ variant.pk }}" class="peer sr-only" required{% if forloop.first %} checked{% endif %}><span class="chip min-h-9 px-3 text-caption">{{ variant.name }}</span></label>{% endfor %}
+    </div>
+  </fieldset>
+  <button type="submit" class="btn btn-primary btn-block mt-2 min-h-11 px-3 text-sm" aria-label="Add {{ item.name }} to cart">Add to cart</button>
+</form>

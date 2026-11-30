@@ -6,7 +6,8 @@ from django import forms
 from django.urls import reverse
 from django.utils.safestring import mark_safe
 
-from apps.bookings.models import EventType, PaymentChoice, PaymentPlan, Surface, normalise_zip
+from apps.bookings.models import EventType, PaymentChoice, PaymentPlan, Surface
+from apps.bookings.services import geocoding
 from apps.bookings.services.availability import notice_problem
 from apps.bookings.services.quote import zone_for_zip
 from apps.core import site_settings
@@ -55,27 +56,30 @@ class EventForm(forms.Form):
         }
 
 
-class DeliveryForm(forms.Form):
-    street = forms.CharField(
-        label="Street address",
-        max_length=200,
-        widget=forms.TextInput(attrs={"class": INPUT, "autocomplete": "street-address"}),
-    )
-    city = forms.CharField(
-        max_length=100,
-        widget=forms.TextInput(attrs={"class": INPUT, "autocomplete": "address-level2"}),
-    )
-    state = forms.CharField(
-        max_length=2,
-        initial="TX",
-        widget=forms.TextInput(attrs={"class": INPUT, "autocomplete": "address-level1"}),
-    )
-    zip_code = forms.CharField(
+def _zip_field():
+    return forms.CharField(
         label="ZIP code",
         max_length=10,
+        required=False,
+        help_text="We could not check the address, so we quote delivery by ZIP.",
         widget=forms.TextInput(
             attrs={"class": INPUT, "autocomplete": "postal-code", "inputmode": "numeric"}
         ),
+    )
+
+
+class DeliveryForm(forms.Form):
+    """Where to deliver. The address is looked up to find its ZIP and city.
+
+    When the lookup fails or times out, the form shows a ZIP field and goes on with the
+    address as typed, so checkout never blocks on the lookup.
+    """
+
+    address = forms.CharField(
+        label="Delivery address",
+        max_length=200,
+        help_text="Street, city and ZIP, for example 1500 Main St, Dallas, TX 75201.",
+        widget=forms.TextInput(attrs={"class": INPUT, "autocomplete": "street-address"}),
     )
     surface = forms.ChoiceField(
         label="Setup surface",
@@ -90,28 +94,62 @@ class DeliveryForm(forms.Form):
         widget=forms.Textarea(attrs={"class": INPUT, "rows": 3}),
     )
 
-    def clean_state(self):
-        state = self.cleaned_data["state"].strip().upper()
-        if not re.fullmatch(r"[A-Z]{2}", state):
-            raise forms.ValidationError("Enter the two-letter state, for example TX.")
-        return state
+    def __init__(self, *args, **kwargs):
+        super().__init__(*args, **kwargs)
+        self.address = None
+        bound_zip = self.is_bound and (self.data.get("zip_code") or "").strip()
+        unmatched = self.initial.get("zip_code") and self.initial.get("matched") is False
+        if bound_zip or unmatched or (self.is_bound and "zip_code" in self.data):
+            self._add_zip_field()
 
-    def clean_zip_code(self):
-        raw = self.cleaned_data["zip_code"]
-        zip_code = normalise_zip(raw)
-        if not zip_code:
-            raise forms.ValidationError("Enter a 5-digit ZIP code.")
-        if zone_for_zip(zip_code) is None:
-            raise forms.ValidationError(
-                f"We do not deliver to ZIP code {zip_code} yet. Call or WhatsApp us and we "
-                "will see what we can do."
+    def _add_zip_field(self, hint=""):
+        if "zip_code" in self.fields:
+            return
+        self.fields["zip_code"] = _zip_field()
+        self.order_fields(["address", "zip_code", "surface", "crew_notes"])
+        if hint and self.is_bound and not self.data.get("zip_code"):
+            self.data = self.data.copy()
+            self.data["zip_code"] = hint
+
+    def clean(self):
+        cleaned = super().clean()
+        text = cleaned.get("address")
+        if not text:
+            return cleaned
+        resolution = geocoding.resolve(text, cleaned.get("zip_code", ""))
+        if resolution.address is None:
+            if resolution.needs_zip:
+                self._add_zip_field(resolution.zip_hint)
+                field = "zip_code" if cleaned.get("zip_code") else "address"
+                self.add_error(field, resolution.error)
+            else:
+                self.add_error("address", resolution.error)
+            return cleaned
+        address = resolution.address
+        if zone_for_zip(address.zip_code) is None:
+            self.add_error(
+                "zip_code" if "zip_code" in self.fields else "address",
+                f"We do not deliver to ZIP code {address.zip_code} yet. Call or WhatsApp us and "
+                "we will see what we can do.",
             )
-        return zip_code
+            return cleaned
+        self.address = address
+        return cleaned
 
     def to_session(self):
-        data = self.cleaned_data
-        return {key: data[key] for key in ("street", "city", "state", "zip_code", "surface")} | {
-            "crew_notes": data["crew_notes"].strip()
+        address = self.address
+        latitude, longitude = address.coordinates()
+        return {
+            "address": address.text,
+            "street": address.street,
+            "city": address.city,
+            "state": address.state,
+            "zip_code": address.zip_code,
+            "matched": address.matched,
+            "latitude": str(latitude) if latitude is not None else "",
+            "longitude": str(longitude) if longitude is not None else "",
+            "surface": self.cleaned_data["surface"],
+            "crew_notes": self.cleaned_data["crew_notes"].strip(),
         }
 
 
@@ -190,7 +228,7 @@ class ContactForm(forms.Form):
 class ReviewForm(forms.Form):
     accept_terms = forms.BooleanField(
         required=True,
-        error_messages={"required": "Please read and accept the rental terms to book."},
+        error_messages={"required": "Please read and accept the rental terms to check out."},
         widget=forms.CheckboxInput(attrs={"class": CHOICE_INPUT}),
     )
     plan = forms.ChoiceField(

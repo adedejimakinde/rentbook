@@ -1,0 +1,46 @@
+{% extends "dashboard/base.html" %}
+{% load core_tags catalogue_media %}
+{% block title %}{{ item.name }} photos{% endblock %}
+{% block hero %}
+<header class="staff-hero-plain">
+  <div class="staff-body !px-0">
+    <a href="{% url 'dashboard:photo_items' %}" class="inline-flex min-h-11 items-center gap-1 text-small font-bold text-surface-tint">{% icon "chevron-left" 16 stroke=2.5 %}All items</a>
+    <h1 class="text-[22px] font-bold [overflow-wrap:anywhere] lg:text-[26px]">{{ item.name }}</h1>
+    <p class="text-small text-surface-tint">The main photo shows on cards and first on the item page.</p>
+  </div>
+</header>
+{% endblock %}
+{% block content %}
+<div class="space-y-3 py-4">
+  <section class="staff-card pb-4" aria-labelledby="upload-heading">
+    <h2 id="upload-heading" class="t-h3 pb-2 pt-1">Add photos</h2>
+    <form method="post" enctype="multipart/form-data" class="space-y-3">
+      {% csrf_token %}
+      <label for="{{ form.photos.id_for_label }}" class="label">{{ form.photos.label }}</label>
+      <input type="file" name="photos" id="{{ form.photos.id_for_label }}" accept="image/*" multiple required class="input !h-auto py-2.5"{% if form.photos.errors %} aria-invalid="true" aria-describedby="photos-error"{% endif %}>
+      <p class="text-small text-ink-muted">{{ form.photos.help_text }}</p>
+      {% for error in form.photos.errors %}<p id="photos-error" role="alert" class="field-error">{{ error }}</p>{% endfor %}
+      <button type="submit" class="btn btn-primary btn-lg btn-block sm:w-auto">Upload</button>
+    </form>
+  </section>
+
+  <section aria-labelledby="current-heading">
+    <h2 id="current-heading" class="t-h3 px-1 pb-2">Current photos ({{ photos|length }})</h2>
+    {% if photos %}
+    <ul class="grid grid-cols-2 gap-3 md:grid-cols-3 lg:grid-cols-4">
+      {% for photo in photos %}
+      <li class="staff-card flex flex-col gap-2 !p-2">
+        <span class="relative block overflow-hidden rounded-[10px]">{% picture photo name=item.name sizes="(min-width: 1024px) 25vw, 50vw" ratio="1/1" fit=item.image_fit %}
+          {% if photo.is_primary %}<span class="badge badge-success absolute left-2 top-2">Main photo</span>{% endif %}
+          {% if not photo.renditions_ready %}<span class="absolute inset-x-2 bottom-2 rounded-pill bg-ink/75 px-2 py-1 text-center text-caption font-bold text-white">Processing</span>{% endif %}
+        </span>
+        {% if not photo.is_primary %}<form method="post" action="{% url 'dashboard:item_photo_action' item.pk photo.pk 'primary' %}">{% csrf_token %}<button type="submit" class="btn btn-secondary btn-block min-h-11 px-2 text-sm">Set as main</button></form>{% endif %}
+        <form method="post" action="{% url 'dashboard:item_photo_action' item.pk photo.pk 'delete' %}" onsubmit="return confirm('Delete this photo?')">{% csrf_token %}<button type="submit" class="btn btn-secondary btn-block min-h-11 px-2 text-sm text-danger">{% icon "trash" 16 %}Delete<span class="sr-only"> photo {{ forloop.counter }}</span></button></form>
+      </li>
+      {% endfor %}
+    </ul>
+    {% else %}<p class="staff-card py-4 text-ink-muted">No photos yet. Upload one above.</p>{% endif %}
+  </section>
+  <p class="px-1 text-small"><a href="{% url 'admin:catalogue_item_change' item.pk %}" class="staff-link">Edit item details and photo style</a></p>
+</div>
+{% endblock %}

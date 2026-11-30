@@ -1,5 +1,5 @@
 {% load catalogue_media core_tags %}{% with status=statuses|get_item:item.pk %}<article class="product lift">
-  <div class="product-media{% if wide %} is-wide{% endif %}">{% picture item.cover_image name=item.name sizes=sizes|default:"(min-width: 1024px) 25vw, (min-width: 768px) 33vw, 50vw" eager=eager ratio=ratio|default:"1/1" css="product-img" %}
+  <div class="product-media">{% picture item.cover_image name=item.name sizes=sizes|default:"(min-width: 1024px) 25vw, (min-width: 768px) 33vw, 50vw" eager=eager ratio="1/1" css="product-img" fit=item.image_fit %}
     {% if item.is_featured %}<span class="badge badge-popular absolute left-2.5 top-2.5 z-[1]">Popular</span>{% endif %}
   </div>
   <div class="product-body">

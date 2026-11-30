@@ -5,10 +5,10 @@ from django.shortcuts import redirect
 from django.urls import reverse
 from django.utils import timezone
 from django.utils.html import format_html, format_html_join
-from unfold.admin import ModelAdmin
+from unfold.admin import ModelAdmin, TabularInline
 
 from apps.core import site_settings
-from apps.core.models import Review, SiteSettings, SiteSettingsChange
+from apps.core.models import Review, SiteImage, SiteSettings, SiteSettingsChange, TeamMember
 
 
 @admin.register(Review)
@@ -30,8 +30,48 @@ TONES = {
 }
 
 
+class SiteImageInline(TabularInline):
+    """One photo per home hero tab, plus the founder photo for the About page.
+
+    Sizes are generated in the background after saving; a tab without a photo shows
+    the purple placeholder.
+    """
+
+    model = SiteImage
+    fields = ["slot", "image", "alt_text"]
+    extra = 0
+    max_num = len(SiteImage.Slot.choices)
+    verbose_name = "Photo"
+    verbose_name_plural = "Home hero and About photos"
+
+
+@admin.register(TeamMember)
+class TeamMemberAdmin(ModelAdmin):
+    """The team section of the About page. It is hidden while no member is active."""
+
+    list_display = ("name", "role", "sort_order", "is_active")
+    list_editable = ("sort_order", "is_active")
+    fields = ("name", "role", "image", "sort_order", "is_active")
+    search_fields = ("name", "role")
+
+
+def _describe(value):
+    """A short, JSON-safe description of a setting's value for the change log."""
+    if isinstance(value, bool) or value is None:
+        return value
+    return str(value)
+
+
+def _shown(value):
+    """How a logged value reads in the change history."""
+    if isinstance(value, bool):
+        return "on" if value else "off"
+    return value or "blank"
+
+
 @admin.register(SiteSettings)
 class SiteSettingsAdmin(ModelAdmin):
+    inlines = [SiteImageInline]
     fieldsets = [
         ("Status", {"fields": ["availability", "change_history"]}),
         ("Booking", {"fields": ["online_booking_enabled", "allow_deposit"]}),
@@ -59,6 +99,7 @@ class SiteSettingsAdmin(ModelAdmin):
             },
         ),
         ("Crew", {"fields": ["crew_sees_customer_phone", "crew_sees_money"]}),
+        ("Website", {"fields": ["show_photo_note", "founder_name"]}),
         (
             "Reminders",
             {
@@ -106,9 +147,7 @@ class SiteSettingsAdmin(ModelAdmin):
             (
                 timezone.localtime(change.created_at).strftime("%b %d, %Y %H:%M"),
                 change.changed_by or "unknown",
-                ", ".join(
-                    f"{name}: {'on' if new else 'off'}" for name, (_, new) in change.changes.items()
-                ),
+                ", ".join(f"{name}: {_shown(new)}" for name, (_, new) in change.changes.items()),
             )
             for change in changes
         ]
@@ -133,7 +172,7 @@ class SiteSettingsAdmin(ModelAdmin):
     def save_model(self, request, obj, form, change):
         """Save, and record which switches changed, from what to what, and by whom."""
         changes = {
-            name: [form.initial.get(name), form.cleaned_data.get(name)]
+            name: [_describe(form.initial.get(name)), _describe(form.cleaned_data.get(name))]
             for name in form.changed_data
         }
         super().save_model(request, obj, form, change)

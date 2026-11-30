@@ -61,14 +61,17 @@ Logins (staff area at `/staff-portal/`):
 
 ### What the demo data holds
 
-`python manage.py seed_demo` (the script runs it for you) sets realistic prices and confirmed
-stock on every catalogue item, three delivery zones with real DFW ZIP codes, four packages, and
+`python manage.py seed_demo` (the script runs it for you) loads the 20 items in
+`atglace-content/items.md`, imports their photos from `atglace-content/photos`, sets the home hero
+and founder photos, and sets placeholder DFW prices and confirmed stock on every item (the owner
+sets real prices in the dashboard). It also creates three delivery zones with real DFW ZIP codes, four packages, and
 15 bookings in the next three weeks covering held, deposit paid, paid, delivered, returned and
 needs attention, with cities, delivery and pickup times, crew notes and payments. Customers are
 fictional and use `@demo.example` emails. It creates no reviews, and it writes rows directly, so
 no invoice, email or text is sent for them.
 
-- It refuses to run unless `DEBUG` is on.
+- It refuses to run unless `DEBUG` is on. `--no-photos` skips the photo import.
+- Items from an older demo catalogue are switched off, not deleted.
 - Prices, stock, zones and packages are reset to the demo values on each run. Demo bookings are
   created once and left alone afterwards, so event dates do not move on later runs.
 - Delivered and returned bookings fall on today, because a booking is only delivered on its
@@ -82,7 +85,21 @@ Only `config/settings/dev.py` knows about these; production settings are untouch
 |---|---|
 | `CODESPACES` | When set (Codespaces sets it, and `demo.sh` copies it into `.env`), allows `.app.github.dev` and trusts `https://*.app.github.dev` |
 | `DEV_EXTRA_HOSTS` | Comma-separated hosts added to `ALLOWED_HOSTS` |
-| `DEV_CSRF_ORIGINS` | Comma-separated origins added to `CSRF_TRUSTED_ORIGINS` (for example `https://demo.example.com`) |
+| `DEV_CSRF_ORIGINS` | Comma-separated origins added to `CSRF_TRUSTED_ORIGINS` (for example `https://demo.example.com`). `demo.sh` sets it to `https://localhost:8000,https://*.app.github.dev` |
+
+### Importing item photos
+
+```bash
+docker compose exec web python manage.py import_photos atglace-content/photos --dry-run
+docker compose exec web python manage.py import_photos atglace-content/photos
+```
+
+Name each file `<item-slug>[-<option>]-<number>.jpg`, for example `chiavari-chair-gold-1.jpg`.
+Every photo goes through the image pipeline (rotation, metadata stripping, sizes and formats).
+The first photo of an item without a main photo becomes its main photo and decides whether the
+item is shown as a studio shot (white corners, shown whole on a white tile) or a scene shot
+(fills the frame). Files imported before are skipped by their hash, so the command is safe to
+run again. Photos can later be replaced from the dashboard under Back office, Item photos.
 
 ## Tests and linting
 

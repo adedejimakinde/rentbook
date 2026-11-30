@@ -7,6 +7,7 @@ details, terms acceptance and payment choice on it.
 """
 
 from datetime import time, timedelta
+from decimal import Decimal
 
 from django.conf import settings
 from django.db import transaction
@@ -33,7 +34,9 @@ STEP_TITLES = {
 }
 PENDING_BOOKING_KEY = "pending_booking"
 
-PAUSED_MESSAGE = "Online booking is paused right now. Please contact us on WhatsApp to book."
+PAUSED_MESSAGE = (
+    "Online booking is paused right now. Message us on WhatsApp and we will take your booking."
+)
 
 
 class NotAllowed(Exception):
@@ -81,7 +84,12 @@ def clear_flow(request):
 
 def format_address(delivery):
     """The delivery address as one block of text, as staff see it."""
-    return f"{delivery['street']}\n{delivery['city']}, {delivery['state']} {delivery['zip_code']}"
+    place = f"{delivery['city']}, {delivery['state']} {delivery['zip_code']}".strip(", ")
+    return f"{delivery['street']}\n{place}" if delivery.get("street") else place
+
+
+def _coordinate(value):
+    return Decimal(value) if value else None
 
 
 def is_manual(choice):
@@ -148,6 +156,8 @@ def submit_booking(lines, *, event_date, zip_code, promo_code, flow, plan, choic
         booking.setup_by_time = time.fromisoformat(event["setup_by_time"])
         booking.event_type = event["event_type"]
         booking.city = delivery["city"]
+        booking.latitude = _coordinate(delivery.get("latitude"))
+        booking.longitude = _coordinate(delivery.get("longitude"))
         booking.surface = delivery["surface"]
         booking.crew_notes = delivery["crew_notes"]
         booking.tax_exempt_requested = exempt
@@ -165,6 +175,8 @@ def submit_booking(lines, *, event_date, zip_code, promo_code, flow, plan, choic
             "setup_by_time",
             "event_type",
             "city",
+            "latitude",
+            "longitude",
             "surface",
             "crew_notes",
             "tax_exempt_requested",

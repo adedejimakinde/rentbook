@@ -13,6 +13,7 @@ from apps.bookings.tests.factories import (
 )
 
 ZIP = "75001"
+ADDRESS = f"1 Main St, Dallas, TX {ZIP}"
 HX = {"HX-Request": "true"}
 
 
@@ -41,10 +42,11 @@ def add(client, kind, pk, quantity=1, htmx=True):
     )
 
 
-def set_details(client, event_date, zip_code=ZIP, promo=""):
+def set_details(client, event_date, zip_code=ZIP, promo="", address=None):
+    address = address or f"1 Main St, Dallas, TX {zip_code}"
     return client.post(
         reverse("bookings:cart_details"),
-        {"date": event_date.isoformat(), "zip_code": zip_code, "promo_code": promo},
+        {"date": event_date.isoformat(), "address": address, "promo_code": promo},
         headers=HX,
     )
 
@@ -61,10 +63,7 @@ def event_data(event_date, **overrides):
 
 def delivery_data(**overrides):
     return {
-        "street": "1 Main St",
-        "city": "Dallas",
-        "state": "tx",
-        "zip_code": ZIP,
+        "address": ADDRESS,
         "surface": "grass",
         "crew_notes": "Gate code 1234",
         **overrides,

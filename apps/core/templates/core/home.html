@@ -1,5 +1,6 @@
 {% extends "base.html" %}
 {% load core_tags catalogue_media %}
+{% block head_extra %}{% with first=event_tabs.0 %}{% if first.image %}{% preload_picture first.image sizes="(min-width: 768px) 55vw, 100vw" %}{% endif %}{% endwith %}{% endblock %}
 {% block jsonld %}{% local_business_jsonld %}{% endblock %}
 {% block content %}
 {% with first=event_tabs.0 %}
@@ -29,7 +30,7 @@
     <div class="hero-media rise rise-2 mt-4 [grid-area:media] md:mt-0">
       {% for tab in event_tabs %}
       <div class="absolute inset-0"{% if not forloop.first %} hidden{% endif %} :hidden="tab !== '{{ tab.key }}'">
-        {% if tab.image %}{% picture tab.image name=tab.image_name alt="" sizes="(min-width: 768px) 55vw, 100vw" eager=forloop.first css="h-full w-full" %}
+        {% if tab.image %}{% picture tab.image name=tab.image_name sizes="(min-width: 768px) 55vw, 100vw" eager=forloop.first css="h-full w-full" %}
         {% else %}
         <span class="blob -right-9 -top-9 h-44 w-44 bg-white/12" aria-hidden="true"></span>
         <span class="blob right-12 top-16 h-16 w-16 bg-accent-bright/85" aria-hidden="true"></span>
@@ -68,7 +69,7 @@
 
 {% if featured %}
 <section class="section reveal" aria-labelledby="featured-heading">
-  {% include "components/_shelf.html" with entries=featured card="core/_featured_card.html" eyebrow="Guest favourites" title="Most booked in DFW" heading_id="featured-heading" link_url="/rentals/" link_label="See all" item_class="w-[clamp(220px,62vw,280px)]" %}
+  {% include "components/_shelf.html" with entries=featured card="core/_featured_card.html" eyebrow="Guest favourites" title="Most popular in DFW" heading_id="featured-heading" link_url="/rentals/" link_label="See all" item_class="w-[clamp(220px,62vw,280px)]" %}
 </section>
 {% endif %}
 
@@ -78,7 +79,7 @@
     <span class="blob bottom-6 right-6 h-10 w-10 bg-accent-bright" aria-hidden="true"></span>
     <p class="eyebrow relative text-surface-tint">Party packages</p>
     <h2 id="packages-heading" class="t-h1 relative max-w-[18ch]">Everything for the party, one price</h2>
-    <p class="relative max-w-[30ch] text-surface-tint">Bounce house, tables, chairs and treats bundled together, so you book once.</p>
+    <p class="relative max-w-[30ch] text-surface-tint">Bounce house, tables, chairs and treats bundled together, so you check out once.</p>
     {% if show_packages %}<a href="{% url 'catalogue:packages' %}" class="btn btn-white btn-lg relative self-start">View packages</a>
     {% else %}<a href="{% url 'core:contact' %}" class="btn btn-white btn-lg relative self-start">Ask for a bundle</a>{% endif %}
   </div>
@@ -87,8 +88,8 @@
 <section id="how" class="section wrap reveal" aria-labelledby="how-heading">
   {% include "components/_section_header.html" with eyebrow="How it works" title="Three steps. We do the heavy lifting." id="how-heading" %}
   <ol class="mt-5 grid grid-cols-1 gap-5 md:grid-cols-3 md:gap-8">
-    <li class="flex items-start gap-4"><span class="step-num" aria-hidden="true">1</span><div class="space-y-1 pt-0.5"><h3 class="t-h3">Pick your date and ZIP</h3><p class="text-[14px] text-ink-muted">See instantly what is free and what delivery costs.</p></div></li>
-    <li class="flex items-start gap-4"><span class="step-num" aria-hidden="true">2</span><div class="space-y-1 pt-0.5"><h3 class="t-h3">Book and pay online</h3><p class="text-[14px] text-ink-muted">Pay a deposit by card, bank, Zelle or Cash App. Your invoice arrives right away.</p></div></li>
+    <li class="flex items-start gap-4"><span class="step-num" aria-hidden="true">1</span><div class="space-y-1 pt-0.5"><h3 class="t-h3">Pick your date and address</h3><p class="text-[14px] text-ink-muted">See instantly what is free and what delivery costs.</p></div></li>
+    <li class="flex items-start gap-4"><span class="step-num" aria-hidden="true">2</span><div class="space-y-1 pt-0.5"><h3 class="t-h3">Check out and pay online</h3><p class="text-[14px] text-ink-muted">Pay a deposit by card, bank, Zelle or Cash App. Your invoice arrives right away.</p></div></li>
     <li class="flex items-start gap-4"><span class="step-num" aria-hidden="true">3</span><div class="space-y-1 pt-0.5"><h3 class="t-h3">We deliver, set up, pick up</h3><p class="text-[14px] text-ink-muted">Our crew arrives before your guests and clears everything after.</p></div></li>
   </ol>
 </section>

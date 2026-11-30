@@ -50,7 +50,7 @@
     <p class="mt-2 text-small text-ink-muted">Card and bank account (ACH) payments go through Stripe. For Zelle, Cash App or bank deposit we show you how to pay next, and hold your booking for {{ manual_hold_hours }} hours while the payment arrives.</p></div>
     <div class="panel">{% include "bookings/_form_field.html" with field=form.accept_terms %}</div>
     <div class="flex flex-col gap-3 sm:flex-row-reverse sm:justify-between">
-      <button type="submit" class="btn btn-primary btn-lg sm:min-w-[200px]">Book now</button>
+      <button type="submit" class="btn btn-primary btn-lg sm:min-w-[200px]">Check out</button>
       <a href="{% url 'bookings:step' 'contact' %}" class="btn btn-secondary btn-lg">Back</a>
     </div>
   </form>

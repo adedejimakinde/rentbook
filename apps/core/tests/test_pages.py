@@ -10,22 +10,30 @@ pytestmark = pytest.mark.django_db
 HTMX = {"HTTP_HX_REQUEST": "true"}
 
 
+ADDRESS = "1500 Marilla St, Dallas, TX 75201"
+
+
 def test_quick_check_uses_delivery_zones_and_remembers_the_choice(client, event_date):
     DeliveryZoneFactory(name="Dallas core", zip_codes=["75201"])
 
-    response = client.post("/check/", {"date": f"{event_date:%Y-%m-%d}", "zip": "75201"}, **HTMX)
+    response = client.post(
+        "/check/", {"date": f"{event_date:%Y-%m-%d}", "address": ADDRESS}, **HTMX
+    )
     html = response.content.decode()
 
-    assert "We deliver to 75201 (Dallas core)" in html
+    assert "We deliver to Dallas, 75201 (Dallas core)" in html
     assert "<html" not in html
     assert "Delivery from $40.00" in html
-    assert client.get("/").content.decode().count('value="75201"') == 1
-    assert f'value="{event_date:%Y-%m-%d}"' in client.get("/").content.decode()
+    home = client.get("/").content.decode()
+    assert home.count(f'value="{ADDRESS}"') == 1
+    assert f'value="{event_date:%Y-%m-%d}"' in home
 
 
 def test_quick_check_for_a_zip_we_do_not_serve(client, event_date):
     html = client.post(
-        "/check/", {"date": f"{event_date:%Y-%m-%d}", "zip": "10001"}, **HTMX
+        "/check/",
+        {"date": f"{event_date:%Y-%m-%d}", "address": "1 Broadway, New York, NY 10001"},
+        **HTMX,
     ).content.decode()
 
     assert "do not have 10001 on our delivery list" in html
@@ -33,15 +41,15 @@ def test_quick_check_for_a_zip_we_do_not_serve(client, event_date):
 
 
 def test_quick_check_rejects_bad_input(client):
-    html = client.post("/check/", {"date": "", "zip": "12"}, **HTMX).content.decode()
+    html = client.post("/check/", {"date": "", "address": ""}, **HTMX).content.decode()
 
     assert "Choose your event date" in html
-    assert "5-digit ZIP" in html
+    assert "Enter the delivery address" in html
 
 
 def test_quick_check_without_htmx_renders_a_full_page(client, event_date):
     html = client.post(
-        "/check/", {"date": f"{event_date:%Y-%m-%d}", "zip": "75201"}
+        "/check/", {"date": f"{event_date:%Y-%m-%d}", "address": ADDRESS}
     ).content.decode()
 
     assert "<html" in html and "Check availability" in html
@@ -109,7 +117,7 @@ def test_contact_is_rate_limited_per_session(client):
 def test_links_page_has_big_buttons_and_no_site_chrome(client):
     html = client.get("/links/").content.decode()
 
-    for label in ("Book now", "Browse rentals", "Chat on WhatsApp", "Call "):
+    for label in ("Shop rentals", "Browse rentals", "Chat on WhatsApp", "Call "):
         assert label in html
     assert "wa.me/14693474687" in html and "tel:+14693474687" in html
     assert "<header" not in html and "<footer" not in html
