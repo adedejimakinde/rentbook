@@ -4,7 +4,7 @@
   <p class="eyebrow">Your date</p>
   <h1 class="t-h1 mt-1">Check availability</h1>
   <div class="card mt-5 p-4">
-    {% include "core/_quick_check_form.html" with event_date=result.event_date event_zip=result.zip_code %}
+    {% include "core/_quick_check_form.html" with event_date=result.event_date event_address=result.address event_address_text=result.address_text %}
     {% include "core/_quick_check_result.html" %}
   </div>
 </div>

@@ -88,7 +88,7 @@ def _check_bookable(kind, pk):
         rental = Package.objects.filter(pk=pk, is_active=True).first()
         price = rental.package_price if rental else None
     if rental is None:
-        raise CartError("That rental is no longer available to book.")
+        raise CartError("That rental is no longer available to rent.")
     if not price:
         raise CartError("Call or WhatsApp us for a price on this rental.")
 
@@ -210,7 +210,7 @@ def cart_view(request, event_date=None, zip_code=None):
         if event_date is None:
             view.errors["date"] = ["Choose your event date to see prices and availability."]
         if not zip_code:
-            view.errors["zip"] = ["Enter your delivery ZIP code to see delivery and setup fees."]
+            view.errors["zip"] = ["Enter your delivery address to see delivery and setup fees."]
         view.lines = [
             {**line, "name": names[(line["kind"], line["id"])]}
             for line in lines
@@ -280,8 +280,10 @@ def attach_line_images(view):
     item_ids = set(item_for.values()) | set(package_item.values())
     covers = {}
     if item_ids:
-        images = ItemImage.objects.filter(item_id__in=item_ids, renditions_ready=True).order_by(
-            "-is_primary", "sort_order", "pk"
+        images = (
+            ItemImage.objects.filter(item_id__in=item_ids, renditions_ready=True)
+            .select_related("item")
+            .order_by("-is_primary", "sort_order", "pk")
         )
         for image in images:
             covers.setdefault(image.item_id, image)

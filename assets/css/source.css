@@ -596,18 +596,9 @@
   }
 
   /* Square photos on phones, 4:3 on desktop; shelf cards stay 4:3. */
+  /* Product photos always sit in a square frame. */
   .product-media > .product-img {
     aspect-ratio: 1 / 1 !important;
-  }
-
-  .product-media.is-wide > .product-img {
-    aspect-ratio: 4 / 3 !important;
-  }
-
-  @media (min-width: 1024px) {
-    .product-media > .product-img {
-      aspect-ratio: 4 / 3 !important;
-    }
   }
 
   .product-media > .product-img,

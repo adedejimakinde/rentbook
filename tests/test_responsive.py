@@ -29,7 +29,7 @@ from apps.bookings.tests.factories import (
     PackageFactory,
     PackageItemFactory,
 )
-from apps.core.models import Review
+from apps.core.models import Review, TeamMember
 
 sync_api = pytest.importorskip("playwright.sync_api", reason="Python Playwright is not installed")
 
@@ -84,6 +84,11 @@ def site(live_server, settings):
             is_featured=True,
         )
         items.append(ItemVariantFactory(item=item, stock_quantity=10))
+    # Options, so the "Goes well with" shelf shows the option picker button too.
+    ItemVariantFactory(
+        item=items[1].item, name="Extraordinarily long colour name", stock_quantity=5
+    )
+    TeamMember.objects.create(name=LONG_NAME, role="Events manager and crew lead", sort_order=1)
     package = PackageFactory(name="Backyard birthday mega package", package_price=Decimal("499"))
     PackageItemFactory(package=package, variant=items[0], quantity=1)
     DeliveryZoneFactory(name="Dallas core", zip_codes=[ZIP], delivery_fee=Decimal("45.00"))
@@ -106,10 +111,7 @@ def site(live_server, settings):
             "event_type": "birthday",
         },
         "delivery": {
-            "street": LONG_STREET,
-            "city": "Grand Prairie",
-            "state": "TX",
-            "zip_code": ZIP,
+            "address": f"{LONG_STREET}, Grand Prairie, TX {ZIP}",
             "surface": "grass",
             "crew_notes": "Please call when you are ten minutes away. " * 4,
         },
@@ -122,7 +124,8 @@ def site(live_server, settings):
                 reverse("bookings:cart_add"), {"kind": kind, "id": pk, "quantity": quantity}
             )
         visitor.post(
-            reverse("bookings:cart_details"), {"date": event_date.isoformat(), "zip_code": ZIP}
+            reverse("bookings:cart_details"),
+            {"date": event_date.isoformat(), "address": f"{LONG_STREET}, Grand Prairie, TX {ZIP}"},
         )
         for step, data in steps.items():
             response = visitor.post(reverse("bookings:step", args=[step]), data)
@@ -234,3 +237,44 @@ def test_contact_spam_trap_is_off_screen(browser, site):
     box = page.locator('label[for="id_website"]').bounding_box()
     context.close()
     assert box is None or box["x"] + box["width"] <= 0
+
+
+@pytest.mark.parametrize("width", OVERFLOW_WIDTHS)
+def test_related_option_picker_opens_inline_and_adds_to_the_cart(browser, site, width):
+    base, session, paths = site
+    context, page = open_page(browser, base, session, width)
+    page.goto(base + "/items/bounce-0/", wait_until="load")
+    count_before = page.locator("#cart-count").get_attribute("aria-label")
+    page.locator("#related-heading").scroll_into_view_if_needed()
+    page.get_by_role("button", name=re.compile(r"^Add .*number 1 to cart$")).click()
+    page.get_by_text("Choose an option").wait_for()
+    assert page.evaluate("document.documentElement.scrollWidth") <= width
+    page.get_by_role("button", name=re.compile(r"^Add .*number 1 to cart$")).click()
+    page.get_by_text("Added.").wait_for()
+    assert page.locator("#cart-count").get_attribute("aria-label") != count_before
+    context.close()
+
+
+def test_check_out_on_the_item_page_goes_straight_to_checkout(browser, site):
+    base, session, _ = site
+    context, page = open_page(browser, base, session, 375)
+    page.goto(base + "/items/bounce-2/", wait_until="load")
+    page.get_by_role("button", name="Check out").click()
+    page.wait_for_url(re.compile(r"/book/event/$"))
+    assert "Event details" in page.content()
+    context.close()
+
+
+def test_quick_check_shows_the_zip_field_when_the_address_lookup_fails(browser, site, census):
+    census.fail = True
+    base, session, _ = site
+    context, page = open_page(browser, base, session, 320)
+    page.goto(base + "/", wait_until="load")
+    page.fill("#qc-address", "1 Main St, Grand Prairie")
+    page.get_by_role("button", name=re.compile("Check my date|See what")).click()
+    page.locator("#qc-zip").wait_for()
+    page.fill("#qc-zip", ZIP)
+    page.get_by_role("button", name=re.compile("Check my date|See what")).click()
+    page.get_by_text("We deliver to").wait_for()
+    assert page.evaluate("document.documentElement.scrollWidth") <= 320
+    context.close()

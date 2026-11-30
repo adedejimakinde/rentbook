@@ -12,6 +12,7 @@ from decimal import Decimal
 from django.conf import settings
 from django.contrib.auth import get_user_model
 from django.contrib.auth.models import Group
+from django.core.files import File
 from django.db import transaction
 from django.utils import timezone
 
@@ -25,7 +26,11 @@ from apps.bookings.models import (
 )
 from apps.bookings.services.quote import sales_tax
 from apps.catalogue.models import Item, ItemVariant, Package, PackageItem
+from apps.catalogue.services import content, images
+from apps.catalogue.services.photo_import import import_photos
 from apps.catalogue.services.seed import seed_catalogue
+from apps.core import site_settings
+from apps.core.models import SiteImage
 from apps.dashboard import roles
 from apps.payments.models import Payment
 
@@ -34,27 +39,37 @@ DEMO_PASSWORD = "demo1234"  # noqa: S105
 OWNER_USERNAME = "owner"
 CREW_USERNAME = "crew"
 
-# item name -> (price per unit, caution fee per unit, {variant name: stock})
+# item slug -> (price per unit, caution fee per unit, {variant name: stock}).
+# Placeholder DFW prices for the demo only; the owner sets real prices in the dashboard.
 PRICING = {
-    "Bounce house": ("150", "50", {"Default": 3}),
-    "Combo bounce house": ("200", "75", {"Default": 2}),
-    "Water slide": ("225", "75", {"Default": 2}),
-    "Obstacle course": ("250", "100", {"Default": 1}),
-    "Canopy": ("60", "0", {"Default": 8}),
-    "Round table": ("10", "0", {"Default": 30}),
-    "Rectangle table": ("9", "0", {"Default": 40}),
-    "Kids table": ("8", "0", {"Default": 12}),
-    "Kids chair": ("2", "0", {"Default": 60}),
-    "Garden chair": ("2.50", "0", {"Black": 100, "White": 100}),
-    "Chiavari chair": ("5", "0", {"Black": 60, "Silver": 60, "Gold": 120}),
-    "Popcorn machine": ("55", "25", {"Default": 3}),
-    "Cotton candy machine": ("65", "25", {"Default": 3}),
-    "Margarita machine": ("120", "50", {"Default": 1}),
-    "Slushy machine": ("85", "35", {"Default": 2}),
-    "Photo backdrop": ("85", "0", {"Default": 4}),
-    "Table covers and linen": ("8", "0", {"Default": 60}),
-    "Golf simulator": ("450", "150", {"Default": 1}),
-    "Generator": ("90", "50", {"Default": 2}),
+    "titan-splash-water-slide": ("325", "100", {"Default": 2}),
+    "royal-blue-castle-bounce-house": ("150", "50", {"Default": 3}),
+    "jungle-rush-obstacle-course": ("295", "100", {"Default": 1}),
+    "all-star-sports-challenge": ("275", "100", {"Default": 3}),
+    "mechanical-bull": ("495", "150", {"Default": 1}),
+    "golf-simulator": ("450", "150", {"Default": 1}),
+    "toddler-soft-play": ("225", "75", {"Pink": 2, "White": 1}),
+    "kids-chiavari-chair": (
+        "4",
+        "0",
+        {"Blue": 24, "Pink": 60, "Purple": 24, "Red": 24, "Yellow": 24, "White": 24},
+    ),
+    "kids-table-chair-set": ("25", "0", {"Default": 12}),
+    "chiavari-chair": ("6", "0", {"Gold": 120, "Silver": 60, "Black": 60}),
+    "resin-chair": ("4", "0", {"White": 100, "Black": 60}),
+    "folding-chair": ("2.50", "0", {"White": 100, "Black": 100}),
+    "utility-chair": ("3", "0", {"Default": 50}),
+    "round-table": ("12", "0", {"Default": 30}),
+    "rectangle-table": ("10", "0", {"Default": 40}),
+    "frame-tent": ("250", "0", {"Default": 8}),
+    "royal-romance-heart-backdrop": (
+        "250",
+        "50",
+        {"Red": 1, "White": 1, "Pink": 4, "Blue": 1, "Green": 1, "Purple": 1},
+    ),
+    "photo-booth-360": ("299", "100", {"Default": 2}),
+    "cotton-candy-machine": ("65", "25", {"Default": 3}),
+    "slushie-machine": ("95", "35", {"Default": 2}),
 }
 
 ZONES = [
@@ -78,49 +93,49 @@ ZONES = [
     ),
 ]
 
-# name, slug, price, [(item name, variant name, quantity)]
+# name, slug, price, [(item slug, variant name, quantity)]
 PACKAGES = [
     (
         "Kids birthday bash",
         "kids-birthday-bash",
-        "249.00",
+        "449.00",
         [
-            ("Bounce house", "Default", 1),
-            ("Kids table", "Default", 2),
-            ("Kids chair", "Default", 12),
-            ("Popcorn machine", "Default", 1),
+            ("royal-blue-castle-bounce-house", "Default", 1),
+            ("kids-table-chair-set", "Default", 2),
+            ("kids-chiavari-chair", "Pink", 12),
+            ("all-star-sports-challenge", "Default", 1),
         ],
     ),
     (
         "Wedding reception starter",
         "wedding-reception-starter",
-        "649.00",
+        "579.00",
         [
-            ("Round table", "Default", 6),
-            ("Chiavari chair", "Gold", 48),
-            ("Table covers and linen", "Default", 6),
-            ("Photo backdrop", "Default", 1),
+            ("round-table", "Default", 6),
+            ("chiavari-chair", "Gold", 48),
+            ("resin-chair", "White", 6),
+            ("royal-romance-heart-backdrop", "Pink", 1),
         ],
     ),
     (
-        "Carnival treats duo",
-        "carnival-treats-duo",
-        "140.00",
+        "Carnival fun trio",
+        "carnival-fun-trio",
+        "389.00",
         [
-            ("Popcorn machine", "Default", 1),
-            ("Cotton candy machine", "Default", 1),
-            ("Slushy machine", "Default", 1),
+            ("all-star-sports-challenge", "Default", 1),
+            ("cotton-candy-machine", "Default", 1),
+            ("slushie-machine", "Default", 1),
         ],
     ),
     (
         "Corporate fun day",
         "corporate-fun-day",
-        "725.00",
+        "899.00",
         [
-            ("Golf simulator", "Default", 1),
-            ("Canopy", "Default", 2),
-            ("Rectangle table", "Default", 4),
-            ("Garden chair", "Black", 20),
+            ("golf-simulator", "Default", 1),
+            ("frame-tent", "Default", 2),
+            ("rectangle-table", "Default", 4),
+            ("folding-chair", "Black", 20),
         ],
     ),
 ]
@@ -164,7 +179,7 @@ DEMO_BOOKINGS = [
         "75206",
         "4210 Mockingbird Ln",
         EventType.BIRTHDAY,
-        [("Combo bounce house", "Default", 1)],
+        [("toddler-soft-play", "Pink", 1)],
         "Dallas core",
         (time(9, 0), time(11, 0)),
         (time(13, 0), None),
@@ -181,9 +196,9 @@ DEMO_BOOKINGS = [
         "900 W 15th St",
         EventType.CHURCH,
         [
-            ("Canopy", "Default", 4),
-            ("Rectangle table", "Default", 10),
-            ("Garden chair", "White", 80),
+            ("frame-tent", "Default", 4),
+            ("rectangle-table", "Default", 10),
+            ("folding-chair", "White", 80),
         ],
         "North DFW (Plano, Frisco, McKinney)",
         (time(8, 0), time(10, 0)),
@@ -239,7 +254,7 @@ DEMO_BOOKINGS = [
         "76107",
         "2900 W 7th St",
         EventType.WEDDING,
-        [("Photo backdrop", "Default", 2), ("Generator", "Default", 1)],
+        [("royal-romance-heart-backdrop", "Pink", 2), ("photo-booth-360", "Default", 1)],
         "West DFW (Fort Worth, Arlington)",
         (time(11, 0), time(14, 0)),
         (time(23, 0), None),
@@ -258,7 +273,10 @@ DEMO_BOOKINGS = [
         "75204",
         "2515 McKinney Ave",
         EventType.BIRTHDAY,
-        [("Bounce house", "Default", 1), ("Popcorn machine", "Default", 1)],
+        [
+            ("royal-blue-castle-bounce-house", "Default", 1),
+            ("all-star-sports-challenge", "Default", 1),
+        ],
         "Dallas core",
         (time(10, 0), time(12, 0)),
         (time(16, 0), None),
@@ -275,10 +293,10 @@ DEMO_BOOKINGS = [
         "1400 Sherry St",
         EventType.SCHOOL,
         [
-            ("Water slide", "Default", 1),
-            ("Obstacle course", "Default", 1),
-            ("Cotton candy machine", "Default", 1),
-            ("Generator", "Default", 1),
+            ("titan-splash-water-slide", "Default", 1),
+            ("jungle-rush-obstacle-course", "Default", 1),
+            ("cotton-candy-machine", "Default", 1),
+            ("photo-booth-360", "Default", 1),
         ],
         "West DFW (Fort Worth, Arlington)",
         (time(7, 30), time(9, 0)),
@@ -297,7 +315,7 @@ DEMO_BOOKINGS = [
         "75069",
         "1820 Virginia Pkwy",
         EventType.BIRTHDAY,
-        [("Combo bounce house", "Default", 1), ("Kids table", "Default", 3)],
+        [("toddler-soft-play", "Pink", 1), ("kids-table-chair-set", "Default", 3)],
         "North DFW (Plano, Frisco, McKinney)",
         (time(9, 0), time(11, 0)),
         (time(14, 0), None),
@@ -313,7 +331,7 @@ DEMO_BOOKINGS = [
         "75080",
         "310 W Arapaho Rd",
         EventType.CORPORATE,
-        [("Golf simulator", "Default", 1), ("Canopy", "Default", 2)],
+        [("golf-simulator", "Default", 1), ("frame-tent", "Default", 2)],
         "North DFW (Plano, Frisco, McKinney)",
         (time(9, 0), time(11, 30)),
         (time(17, 30), None),
@@ -330,11 +348,11 @@ DEMO_BOOKINGS = [
         "6300 E Mockingbird Ln",
         EventType.CHURCH,
         [
-            ("Canopy", "Default", 3),
-            ("Round table", "Default", 12),
-            ("Garden chair", "Black", 90),
-            ("Popcorn machine", "Default", 1),
-            ("Slushy machine", "Default", 1),
+            ("frame-tent", "Default", 3),
+            ("round-table", "Default", 12),
+            ("folding-chair", "Black", 90),
+            ("all-star-sports-challenge", "Default", 1),
+            ("slushie-machine", "Default", 1),
         ],
         "Dallas core",
         (time(7, 0), time(9, 0)),
@@ -354,10 +372,10 @@ DEMO_BOOKINGS = [
         "3300 Armstrong Ave",
         EventType.WEDDING,
         [
-            ("Chiavari chair", "Silver", 40),
-            ("Round table", "Default", 5),
-            ("Table covers and linen", "Default", 5),
-            ("Photo backdrop", "Default", 1),
+            ("chiavari-chair", "Silver", 40),
+            ("round-table", "Default", 5),
+            ("resin-chair", "White", 5),
+            ("royal-romance-heart-backdrop", "Pink", 1),
         ],
         "Dallas core",
         (time(10, 0), time(13, 0)),
@@ -374,7 +392,7 @@ DEMO_BOOKINGS = [
         "76012",
         "2201 N Collins St",
         EventType.COMMUNITY,
-        [("Margarita machine", "Default", 1), ("Slushy machine", "Default", 1)],
+        [("mechanical-bull", "Default", 1), ("slushie-machine", "Default", 1)],
         "West DFW (Fort Worth, Arlington)",
         (time(12, 0), time(14, 0)),
         (time(21, 0), None),
@@ -391,7 +409,7 @@ DEMO_BOOKINGS = [
         "75024",
         "5800 Legacy Dr",
         EventType.BIRTHDAY,
-        [("Water slide", "Default", 1), ("Cotton candy machine", "Default", 1)],
+        [("titan-splash-water-slide", "Default", 1), ("cotton-candy-machine", "Default", 1)],
         "North DFW (Plano, Frisco, McKinney)",
         (time(10, 0), time(12, 0)),
         (time(17, 0), None),
@@ -407,9 +425,9 @@ DEMO_BOOKINGS = [
         "1200 W Jefferson Blvd",
         EventType.COMMUNITY,
         [
-            ("Obstacle course", "Default", 1),
-            ("Bounce house", "Default", 2),
-            ("Generator", "Default", 2),
+            ("jungle-rush-obstacle-course", "Default", 1),
+            ("royal-blue-castle-bounce-house", "Default", 2),
+            ("photo-booth-360", "Default", 2),
         ],
         "Dallas core",
         (time(8, 0), time(10, 0)),
@@ -428,9 +446,9 @@ DEMO_BOOKINGS = [
         "4801 Bryce Ave",
         EventType.OTHER,
         [
-            ("Kids table", "Default", 4),
-            ("Kids chair", "Default", 24),
-            ("Popcorn machine", "Default", 1),
+            ("kids-table-chair-set", "Default", 4),
+            ("kids-chiavari-chair", "Pink", 24),
+            ("all-star-sports-challenge", "Default", 1),
         ],
         "West DFW (Fort Worth, Arlington)",
         (time(11, 0), time(13, 0)),
@@ -449,8 +467,8 @@ def _money(value):
 def seed_prices():
     """Price every seeded item and confirm its stock. Returns the number of variants set."""
     count = 0
-    for item_name, (price, caution, stock) in PRICING.items():
-        item = Item.objects.get(name=item_name)
+    for item_slug, (price, caution, stock) in PRICING.items():
+        item = Item.objects.get(slug=item_slug)
         item.base_price = _money(price)
         item.caution_fee = _money(caution)
         item.save(update_fields=["base_price", "caution_fee", "updated_at"])
@@ -460,6 +478,50 @@ def seed_prices():
             )
             count += 1
     return count
+
+
+def retire_old_items():
+    """Hide items from an earlier demo catalogue that are not in items.md any more.
+
+    They are switched off rather than deleted, so old demo bookings keep their lines.
+    Returns how many were switched off.
+    """
+    return Item.objects.exclude(slug__in=PRICING).filter(is_active=True).update(is_active=False)
+
+
+# Hero tab -> photo file from atglace-content/photos. Church & school stays empty.
+HERO_PHOTOS = {
+    SiteImage.Slot.HERO_BIRTHDAYS: ("toddler-soft-play-pink-1.jpg", "Pink toddler soft play set"),
+    SiteImage.Slot.HERO_WEDDINGS: (
+        "royal-romance-heart-backdrop-1.jpg",
+        "Royal Romance floral heart backdrop",
+    ),
+    SiteImage.Slot.HERO_CELEBRATIONS: ("photo-booth-360-1.jpg", "360 photo booth"),
+}
+
+
+def _site_image(row, slot, path, alt_text):
+    if SiteImage.objects.filter(slot=slot).exists() or not path.exists():
+        return 0
+    with images.processing_inline(), path.open("rb") as handle:
+        photo = SiteImage.objects.create(
+            settings=row, slot=slot, image=File(handle, name=path.name), alt_text=alt_text
+        )
+    images.process_image(photo)
+    return 1
+
+
+def seed_photos():
+    """Import the item photos, then set the hero and founder photos if they are missing.
+
+    Returns the number of item photos imported.
+    """
+    report = import_photos(content.PHOTOS_DIR)
+    row = site_settings.get()
+    for slot, (file_name, alt_text) in HERO_PHOTOS.items():
+        _site_image(row, slot, content.PHOTOS_DIR / file_name, alt_text)
+    _site_image(row, SiteImage.Slot.FOUNDER, content.FOUNDER_PHOTO, "Our founder")
+    return len(report.imported)
 
 
 def seed_zones():
@@ -484,8 +546,8 @@ def seed_packages():
             slug=slug, defaults={"name": name, "package_price": _money(price), "is_active": True}
         )
         keep = []
-        for item_name, variant_name, quantity in contents:
-            variant = ItemVariant.objects.get(item__name=item_name, name=variant_name)
+        for item_slug, variant_name, quantity in contents:
+            variant = ItemVariant.objects.get(item__slug=item_slug, name=variant_name)
             line, _ = PackageItem.objects.update_or_create(
                 package=package, variant=variant, defaults={"quantity": quantity}
             )
@@ -580,9 +642,9 @@ def _create_lines(booking, spec):
     quantities = {}
     prices = {}
     subtotal = Decimal("0.00")
-    for item_name, variant_name, quantity in spec.lines:
+    for item_slug, variant_name, quantity in spec.lines:
         variant = ItemVariant.objects.select_related("item").get(
-            item__name=item_name, name=variant_name
+            item__slug=item_slug, name=variant_name
         )
         quantities[variant.pk] = quantities.get(variant.pk, 0) + quantity
         prices[variant.pk] = variant.unit_price
@@ -667,11 +729,17 @@ def _tax(subtotal, zone):
 
 
 @transaction.atomic
-def seed_demo():
-    """Seed everything the demo needs. Returns counts of what was set or created."""
+def seed_demo(photos=True):
+    """Seed everything the demo needs. Returns counts of what was set or created.
+
+    With ``photos``, item photos from atglace-content/photos are imported (files
+    imported before are skipped) and the hero and founder photos are set.
+    """
     seed_catalogue()
     users_before = get_user_model().objects.count()
     result = {
+        "retired": retire_old_items(),
+        "photos": seed_photos() if photos else 0,
         "variants": seed_prices(),
         "zones": seed_zones(),
         "packages": seed_packages(),

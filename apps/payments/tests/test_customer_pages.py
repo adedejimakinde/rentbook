@@ -135,7 +135,7 @@ def test_cancel_returns_to_review_with_the_cart_intact(client, booked):
     assert response.redirect_chain[-1][0] == step_url("review")
     html = response.content.decode()
     assert "Payment cancelled. Nothing was charged." in html
-    assert "Book now" in html and "Chair" in html
+    assert ">Check out</button>" in html and "Chair" in html
     assert client.session.get(cart_service.CART_KEY)
 
 

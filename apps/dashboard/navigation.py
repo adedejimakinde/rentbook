@@ -59,6 +59,8 @@ def back_office_links(user):
     """Links to the rest of the admin, for the desktop sidebar."""
     entries = [
         ("Catalogue", "admin:app_list", {"app_label": "catalogue"}, "list", "catalogue.view_item"),
+        ("Item photos", "dashboard:photo_items", {}, "edit", "catalogue.change_item"),
+        ("Team", "admin:core_teammember_changelist", {}, "list", "core.view_teammember"),
         (
             "Inventory",
             "admin:app_list",

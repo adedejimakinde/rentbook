@@ -10,19 +10,24 @@ import stripe
 from django.conf import settings
 from django.contrib import messages
 from django.core.exceptions import ImproperlyConfigured
-from django.http import Http404, HttpResponseRedirect
+from django.http import Http404, HttpResponse, HttpResponseRedirect
 from django.shortcuts import redirect, render
 from django.urls import reverse
 from django.views.decorators.cache import never_cache
 from django.views.decorators.http import require_http_methods, require_POST
 
 from apps.bookings import flow_forms
-from apps.bookings.models import normalise_zip
 from apps.bookings.services import booking_flow, lifecycle, links
 from apps.bookings.services import cart as cart_service
 from apps.bookings.services import quote as quote_service
 from apps.core import site_settings
-from apps.core.services import ZIP_KEY, get_event_date, set_event_date
+from apps.core.services import (
+    get_event_address,
+    get_event_date,
+    remember_address,
+    set_event_address,
+    set_event_date,
+)
 from apps.payments.services import ledger
 from apps.payments.services import stripe as stripe_service
 from apps.payments.services.status import status_summary
@@ -59,8 +64,9 @@ def booking_open(view):
 def _cart_context(request, **extra):
     return {
         "cart": cart_service.attach_line_images(cart_service.cart_view(request)),
+        "event_address": get_event_address(request),
         "htmx": is_htmx(request),
-        "meta_title": "Your booking cart",
+        "meta_title": "Your cart",
         **extra,
     }
 
@@ -77,10 +83,18 @@ def _cart_body(request, **extra):
     return render(request, "bookings/_cart_body.html", _cart_context(request, **extra))
 
 
+CHECKOUT = "checkout"
+
+
 @require_POST
 @booking_open
 def cart_add(request):
-    """Add a variant or package. HTMX gets a short confirmation and the new cart count."""
+    """Add a variant or package. HTMX gets a short confirmation and the new cart count.
+
+    With ``next=checkout`` (the item page's "Check out" button) the visitor goes straight
+    on to the first checkout step instead.
+    """
+    compact = request.POST.get("compact") == "1"
     try:
         cart_service.add(
             request, request.POST.get("kind"), request.POST.get("id"), request.POST.get("quantity")
@@ -89,10 +103,16 @@ def cart_add(request):
         if not is_htmx(request):
             messages.error(request, str(error))
             return redirect("bookings:cart")
-        return render(request, "bookings/_added.html", {"error": str(error)}, status=422)
+        context = {"error": str(error), "compact": compact}
+        return render(request, "bookings/_added.html", context, status=422)
+    if request.POST.get("next") == CHECKOUT:
+        url = reverse("bookings:step", args=[booking_flow.EVENT])
+        if is_htmx(request):
+            return HttpResponse(status=204, headers={"HX-Redirect": url})
+        return redirect(url)
     if not is_htmx(request):
         return redirect("bookings:cart")
-    return render(request, "bookings/_added.html", {})
+    return render(request, "bookings/_added.html", {"compact": compact})
 
 
 @require_POST
@@ -126,27 +146,35 @@ def cart_remove(request):
 @require_POST
 @booking_open
 def cart_details(request):
-    """Set the event date, delivery ZIP and promo code the quote is built for."""
+    """Set the event date, delivery address and promo code the quote is built for.
+
+    When the address lookup fails, the cart asks for the ZIP as well and quotes by that.
+    """
     date_error = set_event_date(request, request.POST.get("date", ""))
-    zip_code = request.POST.get("zip_code", "").strip()
-    zip_error = ""
-    if zip_code:
-        cleaned = normalise_zip(zip_code)
-        if cleaned:
-            request.session[ZIP_KEY] = cleaned
-        else:
-            zip_error = "Enter a 5-digit ZIP code."
+    address_error, needs_zip, zip_hint = "", False, ""
+    address_text = request.POST.get("address", "")
+    if address_text.strip():
+        resolution = set_event_address(request, address_text, request.POST.get("zip_code", ""))
+        address_error, needs_zip = resolution.error, resolution.needs_zip
+        zip_hint = request.POST.get("zip_code", "").strip() or resolution.zip_hint
     cart_service.set_promo(request, request.POST.get("promo_code", ""))
     if not is_htmx(request):
-        for error in (date_error, zip_error):
+        for error in (date_error, address_error):
             if error:
                 messages.error(request, error)
         return redirect("bookings:cart")
-    return _cart_body(request, date_error=date_error, zip_error=zip_error)
+    return _cart_body(
+        request,
+        date_error=date_error,
+        address_error=address_error,
+        needs_zip=needs_zip,
+        zip_hint=zip_hint,
+        address_text=address_text,
+    )
 
 
 def _initial(request, step):
-    """Prefill a step from what was entered before, or from the cart's date and ZIP."""
+    """Prefill a step from what was entered before, or from the cart's date and address."""
     saved = booking_flow.get_flow(request).get(step)
     if saved:
         return saved
@@ -154,14 +182,17 @@ def _initial(request, step):
         event_date = get_event_date(request)
         return {"event_date": event_date.isoformat()} if event_date else {}
     if step == booking_flow.DELIVERY:
-        return {"zip_code": request.session.get(ZIP_KEY, ""), "state": "TX"}
+        address = get_event_address(request)
+        if address is None:
+            return {}
+        return {"address": address.text, "zip_code": address.zip_code, "matched": address.matched}
     return {}
 
 
 def _guard(request, step):
     """Redirect when the cart is empty or an earlier step is still to do, else None."""
     if not cart_service.get_lines(request):
-        messages.info(request, "Add rentals to your cart before booking.")
+        messages.info(request, "Add rentals to your cart before checking out.")
         return redirect("bookings:cart")
     first = booking_flow.first_incomplete_step(request)
     if booking_flow.STEPS.index(step) > booking_flow.STEPS.index(first):
@@ -178,7 +209,7 @@ def _flow_context(step, **extra):
         "step_title": booking_flow.STEP_TITLES[step],
         "progress": round((index + 1) * 100 / len(booking_flow.STEPS)),
         "previous_step": booking_flow.STEPS[index - 1] if index else None,
-        "meta_title": f"Book: {booking_flow.STEP_TITLES[step]}",
+        "meta_title": f"Checkout: {booking_flow.STEP_TITLES[step]}",
         **extra,
     }
 
@@ -204,7 +235,7 @@ def step(request, step):
             if step == booking_flow.EVENT:
                 set_event_date(request, data["event_date"])
             elif step == booking_flow.DELIVERY:
-                request.session[ZIP_KEY] = data["zip_code"]
+                remember_address(request, form.address)
             following = booking_flow.STEPS[booking_flow.STEPS.index(step) + 1]
             return redirect("bookings:step", step=following)
     else:

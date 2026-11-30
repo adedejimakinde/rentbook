@@ -1,1 +1,10 @@
-{% include "catalogue/_item_card.html" with statuses=None eager=False compact=True wide=True sizes="220px" %}
+{% load catalogue_media %}<div class="flex h-full flex-col gap-2">
+  {% include "catalogue/_item_card.html" with statuses=None eager=False compact=True sizes="220px" %}
+  {% with variants=item.variants.all price=item.display_price %}{% if price %}<div id="related-add-{{ item.pk }}" class="relative min-h-11" aria-live="polite">
+    {% if variants|length > 1 %}<button type="button" class="btn btn-secondary btn-block min-h-11 px-3 text-sm" hx-get="{% url 'catalogue:option_picker' item.slug %}" hx-target="#related-add-{{ item.pk }}" aria-label="Add {{ item.name }} to cart">Add to cart</button>
+    {% else %}{% with variant=variants.0 %}<form method="post" action="{% url 'bookings:cart_add' %}" hx-post="{% url 'bookings:cart_add' %}" hx-target="#related-add-{{ item.pk }}">
+      {% csrf_token %}<input type="hidden" name="kind" value="variant"><input type="hidden" name="id" value="{{ variant.pk }}"><input type="hidden" name="quantity" value="1"><input type="hidden" name="compact" value="1">
+      <button type="submit" class="btn btn-secondary btn-block min-h-11 px-3 text-sm" aria-label="Add {{ item.name }} to cart">Add to cart</button>
+    </form>{% endwith %}{% endif %}
+  </div>{% endif %}{% endwith %}
+</div>

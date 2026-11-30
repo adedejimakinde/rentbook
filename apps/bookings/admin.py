@@ -252,6 +252,8 @@ BOOKING_FIELDSETS = [
                 "delivery_address",
                 "city",
                 "zip_code",
+                "latitude",
+                "longitude",
                 "surface",
                 "delivery_time",
                 "pickup_date",

@@ -17,6 +17,7 @@
   <meta property="og:image:height" content="512">
   <meta name="twitter:card" content="summary">{% endif %}
   <meta name="theme-color" content="#6A0DAD">
+  <meta name="htmx-config" content='{"responseHandling":[{"code":"204","swap":false},{"code":"[23]..","swap":true},{"code":"(409|422)","swap":true},{"code":"[45]..","swap":false,"error":true}]}'>
   <link rel="icon" href="{% static 'brand/favicon.ico' %}" sizes="48x48">
   <link rel="icon" href="{% static 'brand/icon-192.png' %}" type="image/png" sizes="192x192">
   <link rel="apple-touch-icon" href="{% static 'brand/apple-touch-icon.png' %}">

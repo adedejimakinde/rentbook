@@ -148,27 +148,38 @@ def test_delivery_step_refuses_a_zip_outside_every_active_zone(client, items, ev
     assert booking_flow.DELIVERY not in client.session[booking_flow.FLOW_KEY]
 
 
-def test_delivery_step_checks_zip_state_and_surface(client, items, event_date):
+def test_delivery_step_checks_the_fallback_zip_and_surface(client, items, event_date):
     done_event(client, items, event_date)
 
-    response = client.post(
-        step_url("delivery"), delivery_data(zip_code="7500", state="T1", surface="sand")
-    )
+    response = client.post(step_url("delivery"), delivery_data(zip_code="7500", surface="sand"))
 
     html = response.content.decode()
     assert "Enter a 5-digit ZIP code." in html
-    assert "Enter the two-letter state, for example TX." in html
     assert "Select a valid choice." in html
 
 
-def test_delivery_step_saves_and_sets_the_quote_zip(client, items, event_date):
+def test_delivery_step_needs_an_address(client, items, event_date):
     done_event(client, items, event_date)
 
-    response = client.post(step_url("delivery"), delivery_data(zip_code="75001-1234"))
+    response = client.post(step_url("delivery"), delivery_data(address=""))
+
+    assert "This field is required." in response.content.decode()
+    assert booking_flow.DELIVERY not in client.session.get(booking_flow.FLOW_KEY, {})
+
+
+def test_delivery_step_saves_the_looked_up_address_and_sets_the_quote_zip(
+    client, items, event_date
+):
+    done_event(client, items, event_date)
+
+    response = client.post(step_url("delivery"), delivery_data())
 
     assert response.url == step_url("contact")
     saved = client.session[booking_flow.FLOW_KEY][booking_flow.DELIVERY]
-    assert saved["zip_code"] == ZIP and saved["state"] == "TX"
+    assert saved["zip_code"] == ZIP and saved["state"] == "TX" and saved["city"] == "Dallas"
+    assert saved["matched"] is True
+    assert saved["street"] == "1 Main St"
+    assert saved["latitude"] and saved["longitude"]
     assert client.session["event_zip"] == ZIP
 
 
@@ -226,7 +237,7 @@ def test_terms_must_be_accepted(reviewing):
     response = reviewing.post(REVIEW, review_data(accept_terms=""))
 
     assert response.status_code == 422
-    assert "Please read and accept the rental terms to book." in response.content.decode()
+    assert "Please read and accept the rental terms to check out." in response.content.decode()
     assert not Booking.objects.exists()
 
 

@@ -106,6 +106,11 @@
     </section>
 
     {% if show_switches %}{% include "dashboard/_quick_switches.html" %}{% endif %}
+
+    {% if back_office %}<section class="staff-card lg:hidden" aria-labelledby="office-heading">
+      <h2 id="office-heading" class="t-h3 pb-1">Back office</h2>
+      {% for link in back_office %}<a href="{{ link.url }}" class="staff-row font-bold">{% icon link.icon 20 %}<span class="flex-1">{{ link.label }}</span>{% icon "chevron-right" 16 stroke=2.5 %}</a>{% endfor %}
+    </section>{% endif %}
   </div>
 </div>
 {% endblock %}

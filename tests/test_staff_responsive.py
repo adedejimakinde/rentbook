@@ -18,6 +18,7 @@ from django.utils import timezone
 
 from apps.bookings.models import Booking
 from apps.bookings.tests.factories import BookingItemFactory, ItemFactory, ItemVariantFactory
+from apps.catalogue.models import Item
 from apps.dashboard import roles
 from apps.dashboard.tests.conftest import make_booking
 
@@ -115,6 +116,8 @@ def test_dashboard_and_crew_schedule_do_not_scroll_sideways(browser, staff_pages
         (owner_session, reverse("dashboard:calendar")),
         (owner_session, crew_path),
         (crew_session, crew_path),
+        (owner_session, reverse("dashboard:photo_items")),
+        (owner_session, reverse("dashboard:item_photos", args=[Item.objects.first().pk])),
     ]
     wide = []
     for session, path in checks:
@@ -132,8 +135,13 @@ def test_dashboard_and_crew_schedule_do_not_scroll_sideways(browser, staff_pages
 def test_tap_targets_are_at_least_44px_on_the_dashboard(browser, staff_pages, width):
     base, owner_session, _, _ = staff_pages
     context, page = open_page(browser, base, owner_session, width)
-    page.goto(base + reverse("admin:index"), wait_until="load")
-    small = page.evaluate(SMALL_TARGETS_SCRIPT)
+    small = []
+    for path in (
+        reverse("admin:index"),
+        reverse("dashboard:item_photos", args=[Item.objects.first().pk]),
+    ):
+        page.goto(base + path, wait_until="load")
+        small += page.evaluate(SMALL_TARGETS_SCRIPT)
     context.close()
     allowed = [row for row in small if row[0] != "INPUT"]
     assert allowed == [], allowed

@@ -5,28 +5,32 @@
 <div class="space-y-3">
   <form id="cart-details" method="post" action="{% url 'bookings:cart_details' %}" hx-post="{% url 'bookings:cart_details' %}" hx-target="#cart-body">
     {% csrf_token %}
-    <details class="card group"{% if not cart.event_date or not cart.zip_code or cart.errors.date or cart.errors.zip or date_error or zip_error %} open{% endif %}>
+    <details class="card group"{% if not cart.event_date or not cart.zip_code or cart.errors.date or cart.errors.zip or date_error or address_error %} open{% endif %}>
       <summary class="flex cursor-pointer items-center gap-3 px-3.5 py-3">
         {% if cart.event_date %}<span class="date-tile" aria-hidden="true"><span class="text-[10px] text-brand uppercase">{{ cart.event_date|date:"M" }}</span><span class="text-[17px] leading-5">{{ cart.event_date|date:"j" }}</span></span>
         {% else %}<span class="tile h-12 w-11">{% icon "calendar" 20 %}</span>{% endif %}
         <span class="flex min-w-0 flex-1 flex-col gap-0.5">
           <span class="text-[14px] font-bold">{% if cart.event_date %}{{ cart.event_date|date:"l" }} event, {{ cart.event_date|date:"M j" }}{% else %}Choose your event date{% endif %}</span>
-          <span class="text-caption font-medium text-ink-muted">{% if cart.zip_code %}Delivery to ZIP {{ cart.zip_code }}{% if cart.quote.zone %} · {{ cart.quote.zone.name }}{% endif %}{% else %}Add your delivery ZIP for fees{% endif %}</span>
+          <span class="text-caption font-medium text-ink-muted [overflow-wrap:anywhere]">{% if cart.zip_code %}Delivery to {% if event_address and event_address.zip_code == cart.zip_code %}{{ event_address.one_line }}{% else %}ZIP {{ cart.zip_code }}{% endif %}{% if cart.quote.zone %} · {{ cart.quote.zone.name }}{% endif %}{% else %}Add your delivery address for fees{% endif %}</span>
         </span>
         <span class="flex min-h-11 items-center text-small font-bold text-brand group-open:hidden">Edit</span><span class="hidden min-h-11 items-center text-small font-bold text-brand group-open:flex">Close</span>
       </summary>
-      <div class="grid grid-cols-1 gap-3 border-t border-border px-3.5 pb-4 pt-3 min-[400px]:grid-cols-[minmax(0,1.3fr)_minmax(0,1fr)]">
+      <div class="grid grid-cols-1 gap-3 border-t border-border px-3.5 pb-4 pt-3">
         <div>
           <label for="cart-date" class="label label-caps">Event date</label>
           <input id="cart-date" type="date" name="date" value="{{ cart.event_date|date:'Y-m-d' }}" class="input"{% if cart.errors.date or date_error %} aria-invalid="true" aria-describedby="cart-date-error"{% endif %}>
           {% if date_error %}<p id="cart-date-error" role="alert" class="field-error">{{ date_error }}</p>{% else %}{% include "bookings/_field_errors.html" with errors=cart.errors.date id="cart-date" %}{% endif %}
         </div>
         <div>
-          <label for="cart-zip" class="label label-caps">Delivery ZIP</label>
-          <input id="cart-zip" type="text" name="zip_code" value="{{ cart.zip_code }}" inputmode="numeric" autocomplete="postal-code" maxlength="10" class="input"{% if cart.errors.zip or zip_error %} aria-invalid="true" aria-describedby="cart-zip-error"{% endif %}>
-          {% if zip_error %}<p id="cart-zip-error" role="alert" class="field-error">{{ zip_error }}</p>{% else %}{% include "bookings/_field_errors.html" with errors=cart.errors.zip id="cart-zip" %}{% endif %}
+          <label for="cart-address" class="label label-caps">Delivery address</label>
+          <input id="cart-address" type="text" name="address" value="{% if address_text %}{{ address_text }}{% elif event_address %}{{ event_address.text }}{% endif %}" placeholder="Street, city, ZIP" autocomplete="street-address" maxlength="200" class="input"{% if cart.errors.zip or address_error %} aria-invalid="true" aria-describedby="cart-address-error"{% endif %}>
+          {% if address_error %}<p id="cart-address-error" role="alert" class="field-error">{{ address_error }}</p>{% else %}{% include "bookings/_field_errors.html" with errors=cart.errors.zip id="cart-address" %}{% endif %}
         </div>
-        <button type="submit" class="btn btn-brand btn-lg min-[400px]:col-span-2">Save date and ZIP</button>
+        {% if needs_zip %}<div>
+          <label for="cart-zip" class="label label-caps">Delivery ZIP</label>
+          <input id="cart-zip" type="text" name="zip_code" value="{{ zip_hint }}" inputmode="numeric" autocomplete="postal-code" maxlength="10" required class="input">
+        </div>{% endif %}
+        <button type="submit" class="btn btn-brand btn-lg">Save date and address</button>
       </div>
     </details>
   </form>
@@ -34,7 +38,7 @@
   <ul class="card rows px-4 py-1" aria-label="Cart lines">
     {% for line in cart.lines %}
     <li class="flex gap-3 py-3.5">
-      <span class="w-[72px] shrink-0 overflow-hidden rounded-[14px]">{% picture line.image name=line.name alt="" sizes="72px" ratio="1/1" %}</span>
+      <span class="w-[72px] shrink-0 overflow-hidden rounded-[14px]">{% picture line.image name=line.name alt="" sizes="72px" ratio="1/1" fit=line.image.item.image_fit %}</span>
       <div class="flex min-w-0 flex-1 flex-col gap-1">
         <div class="flex justify-between gap-2">
           <p class="min-w-0 font-bold">{{ line.name }}</p>
@@ -75,10 +79,10 @@
 
 <section class="card p-4 md:p-5 lg:sticky lg:top-4" aria-labelledby="quote-heading">
   <h2 id="quote-heading" class="text-h3 font-bold">Your quote</h2>
-  {% if cart.quote %}{% include "bookings/_quote.html" %}{% else %}<p class="mt-2 text-small text-ink-muted">Choose your event date and delivery ZIP above to see prices, fees and availability.</p>{% endif %}
+  {% if cart.quote %}{% include "bookings/_quote.html" %}{% else %}<p class="mt-2 text-small text-ink-muted">Choose your event date and delivery address above to see prices, fees and availability.</p>{% endif %}
   <div class="sticky-bar lg-static lg:mt-4">
     <div class="sticky-bar-inner">
-      {% if cart.is_bookable %}<a href="{% url 'bookings:step' 'event' %}" class="btn btn-primary btn-lg btn-block min-h-[52px] text-[16px]">Continue to booking{% icon "chevron-right" 18 stroke=2.5 %}</a>
+      {% if cart.is_bookable %}<a href="{% url 'bookings:step' 'event' %}" class="btn btn-primary btn-lg btn-block min-h-[52px] text-[16px]">Check out{% icon "chevron-right" 18 stroke=2.5 %}</a>
       {% else %}<p class="flex-1 text-center text-small font-bold text-ink-muted">Fix the items marked above to continue.</p>{% endif %}
     </div>
   </div>

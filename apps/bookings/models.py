@@ -230,6 +230,12 @@ class Booking(TimeStampedModel):
     zip_code = models.CharField(
         max_length=5, blank=True, help_text="Delivery ZIP the fees were quoted for."
     )
+    latitude = models.DecimalField(
+        max_digits=9, decimal_places=6, null=True, blank=True, help_text="From the address lookup."
+    )
+    longitude = models.DecimalField(
+        max_digits=9, decimal_places=6, null=True, blank=True, help_text="From the address lookup."
+    )
     status = models.CharField(
         max_length=20, choices=Status.choices, default=Status.ENQUIRY, db_index=True
     )

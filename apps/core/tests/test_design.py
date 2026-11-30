@@ -11,11 +11,11 @@ pytestmark = pytest.mark.django_db
 
 
 def test_hero_tabs_link_to_their_category_when_it_exists():
-    chairs = CategoryFactory(name="Chairs", slug="chairs")
+    seating = CategoryFactory(name="Seating", slug="seating")
 
-    tabs = {tab["key"]: tab for tab in event_tabs([chairs])}
+    tabs = {tab["key"]: tab for tab in event_tabs([seating])}
 
-    assert tabs["weddings"]["url"] == chairs.get_absolute_url()
+    assert tabs["weddings"]["url"] == seating.get_absolute_url()
     assert tabs["birthdays"]["url"] == ""
     assert tabs["weddings"]["image"] is None  # no processed photo yet
 

@@ -31,9 +31,9 @@ def test_add_variant_over_htmx_confirms_and_updates_header_count(client, items):
 
     html = response.content.decode()
     assert response.status_code == 200
-    assert "Added to your booking" in html
+    assert "Added to your cart" in html
     assert 'id="cart-count"' in html and 'hx-swap-oob="true"' in html
-    assert "Booking cart, 1 item" in html
+    assert "Cart, 1 item" in html
     assert session_cart(client) == {f"variant:{items['chair'].pk}": 4}
 
 
@@ -124,7 +124,7 @@ def test_remove_drops_the_line_and_updates_the_count(client, items):
     )
 
     assert session_cart(client) == {f"package:{items['package'].pk}": 1}
-    assert "Booking cart, 1 item" in response.content.decode()
+    assert "Cart, 1 item" in response.content.decode()
 
 
 def test_cart_page_shows_exactly_the_quote_build_quote_gives(client, items, event_date, settings):
@@ -162,7 +162,7 @@ def test_cart_page_shows_exactly_the_quote_build_quote_gives(client, items, even
         assert money(amount) in html, amount
     assert "Refundable caution deposit" in html
     assert "Discount (SPRING)" in html
-    assert "Continue to booking" in html
+    assert ">Check out" in html
 
 
 def test_quote_errors_appear_next_to_what_they_refer_to(client, items, event_date):
@@ -174,13 +174,13 @@ def test_quote_errors_appear_next_to_what_they_refer_to(client, items, event_dat
 
     html = client.get(reverse("bookings:cart")).content.decode()
 
-    zip_block = html[html.index('id="cart-zip"') : html.index('id="cart-promo"')]
+    zip_block = html[html.index('id="cart-address"') : html.index('id="cart-promo"')]
     assert "We do not deliver to ZIP code 90210 yet." in zip_block
     promo_block = html[html.index('id="cart-promo"') : html.index("Apply code")]
     assert "This promo code is not recognised." in promo_block
     package_line = html[html.index("Party set") :]
     assert f"Party set is not available on {event_date:%b %d, %Y}." in package_line[:1500]
-    assert "Continue to booking" not in html
+    assert ">Check out" not in html
     assert "Fix the items marked above to continue." in html
 
 
@@ -191,8 +191,8 @@ def test_without_a_date_or_zip_the_cart_asks_for_them_and_shows_no_prices(client
 
     assert "Chair" in html
     assert "Choose your event date to see prices and availability." in html
-    assert "Enter your delivery ZIP code to see delivery and setup fees." in html
-    assert "Rental total" not in html and "Continue to booking" not in html
+    assert "Enter your delivery address to see delivery and setup fees." in html
+    assert "Rental total" not in html and ">Check out" not in html
 
 
 def test_lines_whose_rental_was_deleted_are_dropped(client, items, event_date):
@@ -213,7 +213,7 @@ def test_header_shows_cart_count_on_every_page(client, items):
 
     html = client.get(reverse("core:about")).content.decode()
 
-    assert "Booking cart, 2 items" in html
+    assert "Cart, 2 items" in html
     assert html.count('id="cart-count"') == 1
 
 
@@ -222,7 +222,7 @@ def test_item_and_package_pages_have_add_to_booking_forms(client, items):
     package_html = client.get(items["package"].get_absolute_url()).content.decode()
 
     for html in (item_html, package_html):
-        assert 'hx-post="/cart/add/"' in html and "to booking" in html
+        assert 'hx-post="/cart/add/"' in html and "to cart" in html
     assert f'name="id" value="{items["chair"].pk}"' in item_html
     assert f'name="id" value="{items["package"].pk}"' in package_html
 
@@ -246,7 +246,7 @@ def test_call_for_price_rentals_cannot_be_added(client, items):
     assert session_cart(client) == {}
     item_html = client.get(items["chair"].item.get_absolute_url()).content.decode()
     package_html = client.get(items["package"].get_absolute_url()).content.decode()
-    assert "to booking" not in item_html and "to booking" not in package_html
+    assert "to cart" not in item_html and "to cart" not in package_html
     assert "Ask for a price" in item_html and "Ask for a price" in package_html
 
 
@@ -263,7 +263,7 @@ def test_call_for_price_item_offers_a_prefilled_whatsapp_price_request(client, i
         {"variant": gold.pk, "date": "2027-06-12", "quantity": 1},
     ).content.decode()
 
-    assert "Ask for a price" in plain and "Add to booking" not in plain
+    assert "Ask for a price" in plain and "Add to cart" not in plain
     assert "https://wa.me/14695550100?text=" in plain
     assert unescape_url(plain).count("price for the Chair?") == 1, "no option or date yet"
     assert "Ask for a price" in picked
@@ -281,7 +281,7 @@ def test_call_for_price_package_offers_a_price_request_with_the_chosen_date(
 
     html = client.get(items["package"].get_absolute_url()).content.decode()
 
-    assert "Ask for a price" in html and "Add to booking" not in html
+    assert "Ask for a price" in html and "Add to cart" not in html
     expected = f"price for the Party set package for my event on {event_date:%A, %B} "
     assert expected in unescape_url(html)
 
@@ -289,7 +289,7 @@ def test_call_for_price_package_offers_a_price_request_with_the_chosen_date(
 def test_priced_rentals_do_not_show_ask_for_a_price(client, items):
     for url in (items["chair"].item.get_absolute_url(), items["package"].get_absolute_url()):
         html = client.get(url).content.decode()
-        assert "Ask for a price" not in html and "to booking" in html
+        assert "Ask for a price" not in html and "to cart" in html
 
 
 def unescape_url(html):

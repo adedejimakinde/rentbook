@@ -5,40 +5,12 @@ from django.core.validators import MinValueValidator
 from django.db import models
 from django.urls import reverse
 
-from apps.core.models import TimeStampedModel
-
-IMAGE_MAX_BYTES = 10 * 1024 * 1024
-
-
-def validate_image_size(file):
-    """Reject uploads over 10 MB; they are downscaled afterwards but must be sane to decode."""
-    if file.size > IMAGE_MAX_BYTES:
-        raise ValidationError("Images must be 10 MB or smaller.")
-
-
-class RenditionsMixin(models.Model):
-    """Fields filled in by the image task: sizes, formats and a blurred placeholder.
-
-    ``renditions`` is a list of {"format", "width", "height", "name"} dicts, one per
-    generated file. ``renditions_ready`` is False until the Celery task has run, and
-    templates show a placeholder box until then.
-    """
-
-    image_width = models.PositiveIntegerField(null=True, blank=True, editable=False)
-    image_height = models.PositiveIntegerField(null=True, blank=True, editable=False)
-    placeholder = models.TextField(blank=True, editable=False)
-    renditions = models.JSONField(default=list, blank=True, editable=False)
-    renditions_ready = models.BooleanField(default=False, editable=False)
-
-    class Meta:
-        abstract = True
-
-    @classmethod
-    def from_db(cls, db, field_names, values):
-        """Remember the loaded file name so a replaced upload can be detected on save."""
-        instance = super().from_db(db, field_names, values)
-        instance._loaded_image_name = instance.image.name if "image" in field_names else None
-        return instance
+from apps.core.models import (  # noqa: F401 (re-exported for old migrations)
+    IMAGE_MAX_BYTES,
+    RenditionsMixin,
+    TimeStampedModel,
+    validate_image_size,
+)
 
 
 class Category(RenditionsMixin, TimeStampedModel):
@@ -63,6 +35,10 @@ class Category(RenditionsMixin, TimeStampedModel):
 
 class Item(TimeStampedModel):
     """A rentable product. Stock and availability live on its variants."""
+
+    class ImageStyle(models.TextChoices):
+        STUDIO = "studio", "Studio (white background, shown whole)"
+        SCENE = "scene", "Scene (fills the frame)"
 
     category = models.ForeignKey(Category, on_delete=models.PROTECT, related_name="items")
     name = models.CharField(max_length=150)
@@ -94,6 +70,13 @@ class Item(TimeStampedModel):
         help_text="Refundable caution deposit per unit rented. Leave at 0 for none.",
     )
     is_active = models.BooleanField(default=True)
+    image_style = models.CharField(
+        max_length=10,
+        choices=ImageStyle.choices,
+        default=ImageStyle.SCENE,
+        help_text="Studio photos sit whole on a white tile; scene photos fill the frame. "
+        "Set by the photo import from the main photo's background.",
+    )
 
     class Meta:
         ordering = ["name"]
@@ -103,6 +86,11 @@ class Item(TimeStampedModel):
 
     def get_absolute_url(self):
         return reverse("catalogue:item", args=[self.slug])
+
+    @property
+    def image_fit(self):
+        """How product photos fill their frame: "contain" for studio shots, else "cover"."""
+        return "contain" if self.image_style == self.ImageStyle.STUDIO else "cover"
 
     def display_price(self):
         """Lowest positive variant price, or None when no price is set ("Call for price").
@@ -135,6 +123,13 @@ class ItemImage(RenditionsMixin, TimeStampedModel):
     )
     sort_order = models.PositiveIntegerField(default=0)
     is_primary = models.BooleanField(default=False)
+    source_hash = models.CharField(
+        max_length=64,
+        blank=True,
+        db_index=True,
+        editable=False,
+        help_text="SHA-256 of the file as uploaded, so the same photo is not imported twice.",
+    )
 
     class Meta:
         ordering = ["-is_primary", "sort_order", "pk"]

@@ -1,8 +1,8 @@
 <div class="mt-3 space-y-3">
   {% if result.date_error %}<p role="alert" class="alert alert-danger">{{ result.date_error }}</p>{% endif %}
-  {% if result.zip_error %}<p role="alert" class="alert alert-danger">{{ result.zip_error }}</p>{% endif %}
+  {% if result.address_error %}<p role="alert" class="alert{% if not result.needs_zip %} alert-danger{% endif %}">{{ result.address_error }}</p>{% endif %}
   {% if result.zip_code and result.zone %}
-  <p class="alert alert-success">We deliver to {{ result.zip_code }} ({{ result.zone.name }}).{% if result.zone.delivery_fee or result.zone.setup_fee %} Delivery from ${{ result.zone.delivery_fee|floatformat:"2g" }}{% if result.zone.setup_fee %}, setup ${{ result.zone.setup_fee|floatformat:"2g" }}{% endif %}.{% endif %}</p>
+  <p class="alert alert-success">We deliver to {% if result.address.city %}{{ result.address.city }}, {% endif %}{{ result.zip_code }} ({{ result.zone.name }}).{% if result.zone.delivery_fee or result.zone.setup_fee %} Delivery from ${{ result.zone.delivery_fee|floatformat:"2g" }}{% if result.zone.setup_fee %}, setup ${{ result.zone.setup_fee|floatformat:"2g" }}{% endif %}.{% endif %}</p>
   {% elif result.zip_code %}
   <p class="alert">We do not have {{ result.zip_code }} on our delivery list yet. <a href="tel:{{ business_phone_href }}">Call {{ business_phone }}</a> or <a href="https://wa.me/{{ whatsapp_number }}" rel="noopener">message us on WhatsApp</a> and we will see what we can do.</p>
   {% endif %}
@@ -11,3 +11,4 @@
   <a href="{% url 'catalogue:list' %}" class="btn btn-primary btn-lg btn-block">See what is available</a>
   {% endif %}
 </div>
+{% if htmx %}{% include "core/_quick_check_zip.html" with oob=True needs_zip=result.needs_zip zip_hint=result.zip_hint %}{% endif %}

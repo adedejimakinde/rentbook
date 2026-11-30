@@ -17,6 +17,7 @@ from apps.bookings.tests.factories import (
 )
 from apps.catalogue.admin import ItemAdminForm
 from apps.catalogue.models import Item
+from apps.core import site_settings
 from apps.core.services import section_flags
 
 pytestmark = pytest.mark.django_db
@@ -265,7 +266,7 @@ def test_item_detail_sections_and_add_to_booking_form(client):
     assert "Backdrop stand" in html and "Width" in html and "8 ft" in html
     assert "Neon sign" in html
     assert 'disabled aria-disabled="true"' not in html
-    assert "Add to booking" in html and 'action="/cart/add/"' in html
+    assert "Add to cart" in html and "Check out" in html and 'action="/cart/add/"' in html
     assert 'for="item-date"' in html and 'for="item-qty"' in html
 
 
@@ -311,6 +312,7 @@ def test_home_and_item_pages_stay_within_ten_queries(client, event_date):
     for _ in range(6):
         ItemVariantFactory(item=ItemFactory(category=item.category, is_featured=True))
     client.get(f"/rentals/?date={event_date:%Y-%m-%d}")
+    site_settings.get()  # shared cache, warm for every visitor after the first
 
     with CaptureQueriesContext(connection) as home:
         client.get("/")

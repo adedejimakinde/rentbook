@@ -1,13 +1,16 @@
 """Image processing: orientation, metadata stripping, downscaling and responsive renditions."""
 
 import base64
+import contextlib
+import hashlib
 import io
 import posixpath
+import threading
 
 from django.core.files.base import ContentFile
 from PIL import Image, ImageOps
 
-WIDTHS = (400, 800, 1200)
+WIDTHS = (400, 600, 800, 1200)
 ORIGINAL_MAX_SIDE = 2400
 PLACEHOLDER_WIDTH = 16
 
@@ -17,6 +20,12 @@ RENDITION_FORMATS = (
     ("webp", "WEBP", "webp", "image/webp", {"quality": 78, "method": 4}),
     ("jpeg", "JPEG", "jpg", "image/jpeg", {"quality": 80, "optimize": True, "progressive": True}),
 )
+# A corner counts as studio white when every channel averages at least this.
+STUDIO_WHITE = 240
+CORNER_FRACTION = 0.04
+
+_inline = threading.local()
+
 ORIGINAL_FORMATS = {
     "JPEG": ("jpg", {"quality": 90, "optimize": True}),
     "PNG": ("png", {"optimize": True}),
@@ -86,17 +95,64 @@ def make_placeholder(image):
     return "data:image/jpeg;base64," + base64.b64encode(data).decode("ascii")
 
 
+def file_hash(handle):
+    """SHA-256 hex digest of a file's bytes, read from the start."""
+    handle.seek(0)
+    digest = hashlib.sha256()
+    for chunk in iter(lambda: handle.read(1024 * 1024), b""):
+        digest.update(chunk)
+    handle.seek(0)
+    return digest.hexdigest()
+
+
+def is_studio_shot(image):
+    """True when all four corners of the photo are near-white, as in a studio product shot."""
+    rgb = _flatten(image.convert("RGBA") if _has_alpha(image) else image.convert("RGB"))
+    width, height = rgb.size
+    size = max(1, round(min(width, height) * CORNER_FRACTION))
+    boxes = (
+        (0, 0, size, size),
+        (width - size, 0, width, size),
+        (0, height - size, size, height),
+        (width - size, height - size, width, height),
+    )
+    for box in boxes:
+        corner = rgb.crop(box).resize((1, 1), Image.Resampling.BOX).getpixel((0, 0))
+        if min(corner) < STUDIO_WHITE:
+            return False
+    return True
+
+
+@contextlib.contextmanager
+def processing_inline():
+    """Within this block, saving an image does not queue the Celery task.
+
+    For callers that run process_image themselves straight away, such as the photo import.
+    """
+    previous = getattr(_inline, "active", False)
+    _inline.active = True
+    try:
+        yield
+    finally:
+        _inline.active = previous
+
+
+def is_processing_inline():
+    return getattr(_inline, "active", False)
+
+
 def strip_upload_metadata(instance):
     """Remove EXIF, GPS and other metadata from a newly uploaded original, before it is stored.
 
     Runs synchronously on save so a photo's location never reaches storage,
     even before the rendition task runs. Orientation is applied first so the
-    image stays upright. Files already in storage are left alone.
+    image stays upright. Files already in storage are left alone. Returns the
+    SHA-256 of the upload as received, or None when there was nothing new.
     """
     upload = instance.image
     if not upload or getattr(upload, "_committed", True):
-        return
-    upload.seek(0)
+        return None
+    received_hash = file_hash(upload)
     with Image.open(upload) as source:
         source_format = source.format
         source.load()
@@ -108,6 +164,7 @@ def strip_upload_metadata(instance):
     stem, _ = posixpath.splitext(posixpath.basename(upload.name))
     data = _encode(clean, out_format, options)
     upload.save(f"{stem}.{extension}", ContentFile(data), save=False)
+    return received_hash
 
 
 def delete_renditions(instance):
@@ -118,7 +175,7 @@ def delete_renditions(instance):
 
 
 def process_image(instance):
-    """Clean the stored original and generate all renditions for an ItemImage or Category.
+    """Clean the stored original and generate all renditions for any model using the pipeline.
 
     Applies EXIF orientation, strips all metadata, downscales the original to at most
     ORIGINAL_MAX_SIDE on its long side, then writes AVIF, WebP and JPEG files at each

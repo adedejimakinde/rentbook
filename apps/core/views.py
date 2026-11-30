@@ -12,8 +12,9 @@ from django.views.decorators.cache import never_cache
 from django.views.decorators.http import require_GET, require_http_methods, require_POST
 
 from apps.catalogue.services import listing
-from apps.core import services
+from apps.core import services, site_settings
 from apps.core.forms import ContactForm
+from apps.core.models import SiteImage
 
 CONTACT_LIMIT_PER_HOUR = 5
 
@@ -21,12 +22,12 @@ FAQS = [
     (
         "Do you deliver and set up?",
         "Yes. We deliver, set up and pick up across DFW. Delivery and setup fees depend on your "
-        "ZIP code, so enter it in the quick check on the home page to see whether we serve it.",
+        "address, so enter it in the quick check on the home page to see whether we serve it.",
     ),
     (
-        "How far ahead do I need to book?",
+        "How far ahead should I place my booking?",
         "We need at least {notice} hours' notice before the event day. Weekends in spring and "
-        "fall go first, so book as soon as you have a date.",
+        "fall go first, so check out as soon as you have a date.",
     ),
     (
         "How do I pay?",
@@ -59,8 +60,8 @@ FAQS = [
     ),
     (
         "Which areas do you serve?",
-        "We serve the DFW area. Use the ZIP check on the home page, or call us if your ZIP is "
-        "not listed. We may still be able to help.",
+        "We serve the DFW area. Use the address check on the home page, or call us if your area "
+        "is not listed. We may still be able to help.",
     ),
 ]
 
@@ -90,36 +91,43 @@ def home(request):
         featured=featured,
         statuses=listing.item_statuses(featured, event_date) if event_date and featured else {},
         event_date=event_date,
-        event_zip=services.get_event_zip(request),
+        event_address=services.get_event_address(request),
     )
 
 
 @require_POST
 def quick_check(request):
-    """Check a date and ZIP, remember them for the session, and report delivery coverage."""
-    result = services.quick_check(request, request.POST.get("date"), request.POST.get("zip"))
-    template = (
-        "core/_quick_check_result.html"
-        if request.headers.get("HX-Request") == "true"
-        else "core/quick_check.html"
+    """Check a date and address, remember them for the session, and report delivery coverage."""
+    result = services.quick_check(
+        request,
+        request.POST.get("date"),
+        request.POST.get("address"),
+        request.POST.get("zip", ""),
     )
+    htmx = request.headers.get("HX-Request") == "true"
+    template = "core/_quick_check_result.html" if htmx else "core/quick_check.html"
     return _page(
         request,
         template,
         "Check availability",
-        "Check your event date and delivery ZIP for a DFW party rental.",
+        "Check your event date and delivery address for a DFW party rental.",
         result=result,
+        htmx=htmx,
     )
 
 
 @require_GET
 def about(request):
+    row = site_settings.get()
     return _page(
         request,
         "core/about.html",
         "About us",
-        "Atglace Events & Rentals supplies bounce houses, seating, linen, backdrops and "
-        "machines for DFW parties, weddings, schools, churches and companies.",
+        "Atglace is a one-stop event rental business in Dallas-Fort Worth: inflatables, soft "
+        "play, games, tables, chairs, tents, backdrops, photo booths and treat machines.",
+        founder_name=row.founder_name,
+        founder_photo=services.site_image(SiteImage.Slot.FOUNDER),
+        team=services.active_team(),
     )
 
 
@@ -205,7 +213,7 @@ def privacy(request):
         "core/privacy.html",
         "Privacy policy",
         "How Atglace Events & Rentals collects, uses and protects your information when you "
-        "browse, book and pay.",
+        "browse, check out and pay.",
         updated=PRIVACY_UPDATED,
     )
 
@@ -217,7 +225,7 @@ def links(request):
         request,
         "core/links.html",
         "Links",
-        "Book party rentals, browse our catalogue, chat on WhatsApp or call Atglace Events & "
+        "Shop party rentals, browse our catalogue, chat on WhatsApp or call Atglace Events & "
         "Rentals in DFW.",
     )
 

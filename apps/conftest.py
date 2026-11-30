@@ -5,6 +5,8 @@ from datetime import timedelta
 import pytest
 from django.utils import timezone
 
+from apps.bookings.tests.census import census  # noqa: F401 (autouse fixture)
+
 
 @pytest.fixture
 def event_date():
