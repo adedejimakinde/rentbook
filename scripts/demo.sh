@@ -41,6 +41,14 @@ if [ -n "${CODESPACES:-}" ]; then
     set_env CODESPACES true
 fi
 
+# Older copies of .env.example had CASHAPP_TAG=$..., which Docker Compose reads as a variable.
+if grep -q '^CASHAPP_TAG=\$' .env; then
+    sed -i 's|^CASHAPP_TAG=\$|CASHAPP_TAG=|' .env
+fi
+
+# Logins post forms from the forwarded HTTPS address, so trust it for CSRF.
+set_env DEV_CSRF_ORIGINS "https://localhost:8000,https://*.app.github.dev"
+
 echo "Starting containers..."
 docker compose up -d
 
