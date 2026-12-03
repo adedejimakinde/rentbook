@@ -90,8 +90,11 @@
 }
 
 @layer base {
+  /* With viewport-fit=cover, gutters also clear the iPhone notch and rounded corners in
+     landscape; env() is 0 everywhere else. */
   :root {
-    --gutter: 16px;
+    --safe-x: max(env(safe-area-inset-left), env(safe-area-inset-right));
+    --gutter: max(16px, var(--safe-x));
     --section-gap: 40px;
     --sticky-h: 0px;
     --header-h: 64px;
@@ -100,13 +103,13 @@
 
   @media (min-width: 640px) {
     :root {
-      --gutter: 24px;
+      --gutter: max(24px, var(--safe-x));
     }
   }
 
   @media (min-width: 1024px) {
     :root {
-      --gutter: 32px;
+      --gutter: max(32px, var(--safe-x));
       --section-gap: 64px;
     }
   }
@@ -376,7 +379,7 @@
     display: inline-flex;
     align-items: center;
     justify-content: center;
-    min-height: 38px;
+    min-height: 44px;
     padding: 0 16px;
     border-radius: var(--radius-pill);
     border: 1.5px solid var(--color-border-strong);
@@ -703,6 +706,21 @@
     font-weight: 500;
   }
 
+  /* iOS Safari draws date and time inputs as centred native pills with their own minimum
+     width and, when empty, a collapsed height. Make them fill the field like other inputs. */
+  .input:is([type="date"], [type="time"], [type="datetime-local"]) {
+    -webkit-appearance: none;
+    appearance: none;
+    display: flex;
+    align-items: center;
+    line-height: 1.25;
+  }
+
+  .input::-webkit-date-and-time-value {
+    min-height: 1.25em;
+    text-align: left;
+  }
+
   textarea.input {
     padding-top: 10px;
     padding-bottom: 10px;
@@ -781,6 +799,7 @@
   }
 
   .stepper input {
+    align-self: stretch;
     width: 100%;
     min-width: 2.5ch;
     flex: 1;
@@ -810,7 +829,7 @@
   }
 
   .stepper-sm input {
-    width: 4ch;
+    width: max(4ch, 44px);
     flex: none;
     font-size: 16px;
   }
@@ -1237,13 +1256,13 @@
     overflow: hidden;
     border-radius: var(--radius-lg);
     background: var(--color-brand);
-    height: min(45vh, 300px);
+    height: min(45svh, 300px);
     min-height: 180px;
   }
 
   @media (min-width: 768px) {
     .hero-media {
-      height: min(520px, 60vh);
+      height: min(520px, 60svh);
     }
   }
 

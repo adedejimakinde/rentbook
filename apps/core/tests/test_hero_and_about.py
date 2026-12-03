@@ -94,14 +94,15 @@ def test_a_photo_on_a_later_tab_is_never_preloaded(client):
     assert 'loading="lazy"' in hero_panels(html)
 
 
-def test_the_hero_stays_within_45vh_on_phones():
+def test_the_hero_stays_within_45_percent_of_the_visible_screen_on_phones():
+    """Small viewport units (svh), so the hero never hides behind Safari's toolbars."""
     from pathlib import Path
 
     from django.conf import settings
 
     css = (Path(settings.BASE_DIR) / "assets/css/source.css").read_text()
     block = css[css.index(".hero-media {") : css.index("}", css.index(".hero-media {"))]
-    assert "height: min(45vh, 300px);" in block
+    assert "height: min(45svh, 300px);" in block
 
 
 def test_category_tiles_use_the_category_image(client):

@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
   <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <title>{% if meta_title %}{{ meta_title }} | {{ business_name }}{% else %}{{ business_name }} | {{ business_tagline }}{% endif %}</title>
   <meta name="description" content="{{ meta_description|default:business_tagline }}">
   <link rel="canonical" href="{{ site_url }}{{ request.path }}">

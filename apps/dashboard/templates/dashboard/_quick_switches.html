@@ -3,7 +3,7 @@
   {% for row in switch_rows %}
   <form method="post" action="{% url 'dashboard:switch' %}" hx-post="{% url 'dashboard:switch' %}" hx-trigger="change" hx-target="#quick-switches" hx-swap="outerHTML" class="switch-row">
     {% csrf_token %}<input type="hidden" name="switch" value="{{ row.name }}">
-    <label for="switch-{{ row.name }}" class="min-w-0 flex-1 cursor-pointer">
+    <label for="switch-{{ row.name }}" class="flex min-h-11 min-w-0 flex-1 cursor-pointer flex-col justify-center">
       <span class="block text-[14px] font-bold">{{ row.label }}</span>
       <span class="block text-caption font-medium text-ink-muted">{{ row.hint }}</span>
       {% if row.note %}<span class="block text-caption font-bold text-warning">{{ row.note }}</span>{% endif %}

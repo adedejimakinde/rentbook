@@ -7,29 +7,17 @@ skipped with the reason shown where those are missing.
 
 import os
 import re
-from datetime import time, timedelta
 
 import pytest
-from django.contrib.auth import get_user_model
-from django.contrib.auth.models import Group, Permission
-from django.test import Client
 from django.urls import reverse
-from django.utils import timezone
 
-from apps.bookings.models import Booking
-from apps.bookings.tests.factories import BookingItemFactory, ItemFactory, ItemVariantFactory
 from apps.catalogue.models import Item
-from apps.dashboard import roles
-from apps.dashboard.tests.conftest import make_booking
 
 sync_api = pytest.importorskip("playwright.sync_api", reason="Python Playwright is not installed")
 
 pytestmark = pytest.mark.django_db(transaction=True)
 
 WIDTHS = (320, 412)
-LONG_NAME = "Maximiliana Alexandrina Featherstonehaugh-Worthington-Smythe the Third"
-LONG_STREET = "12345 Extraordinarily Long Boulevard Northwest, Building C, Suite 4500, Gate 7"
-S = Booking.Status
 
 
 @pytest.fixture(scope="module")
@@ -52,52 +40,6 @@ SMALL_TARGETS_SCRIPT = """() => [...document.querySelectorAll('a[href], button')
             Math.round(box.height)];
   })
   .filter(([, , width, height]) => height < 44 && height > 0)"""
-
-
-def session_for(user):
-    client = Client()
-    client.force_login(user)
-    return client.cookies["sessionid"].value
-
-
-@pytest.fixture
-def staff_pages(live_server):
-    """Owner and crew sessions, and a busy day full of long details."""
-    user_model = get_user_model()
-    owner = user_model.objects.create_superuser("amara", "a@example.com", "pw")
-    crew = user_model.objects.create_user("tunde", password="pw", is_staff=True)  # noqa: S106
-    group, _ = Group.objects.get_or_create(name=roles.CREW)
-    group.permissions.set(
-        Permission.objects.filter(
-            content_type__app_label__in=[app for app, _ in roles.CREW_PERMISSIONS],
-            codename__in=[code for _, code in roles.CREW_PERMISSIONS],
-        )
-    )
-    crew.groups.add(group)
-    today = timezone.localdate()
-    for number in range(6):
-        booking = make_booking(
-            S.DEPOSIT_PAID if number % 2 else S.PAID,
-            today,
-            total="1234.50",
-            paid="200.00",
-            caution_fee="75.00",
-            customer_name=LONG_NAME,
-            email="maximiliana.alexandrina.featherstonehaugh@extraordinarily-long.example.com",
-            phone="469-555-0142",
-            delivery_address=f"{LONG_STREET}\nGrand Prairie, TX 75050",
-            crew_notes="Please call when you are ten minutes away. " * 4,
-            surface="grass",
-            setup_by_time=time(10, 0),
-            delivery_time=time(8, 30),
-            pickup_date=today + timedelta(days=1),
-            needs_attention=number == 0,
-        )
-        popcorn = ItemVariantFactory(
-            item=ItemFactory(name="Extra large popcorn machine " * 2, needs_power=True)
-        )
-        BookingItemFactory(booking=booking, variant=popcorn, quantity=2)
-    return live_server.url, session_for(owner), session_for(crew), today
 
 
 def open_page(browser, base, session, width):
