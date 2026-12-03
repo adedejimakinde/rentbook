@@ -13,13 +13,28 @@ from apps.core.models import (  # noqa: F401 (re-exported for old migrations)
 )
 
 
+class ImageStyle(models.TextChoices):
+    """How a photo fills its frame: studio shots whole on white, scene shots cover."""
+
+    STUDIO = "studio", "Studio (white background, shown whole)"
+    SCENE = "scene", "Scene (fills the frame)"
+
+
 class Category(RenditionsMixin, TimeStampedModel):
     """A group of rentable items, such as Chairs or Bounce Houses."""
+
+    ImageStyle = ImageStyle
 
     name = models.CharField(max_length=100, unique=True)
     slug = models.SlugField(max_length=120, unique=True)
     description = models.TextField(blank=True)
     image = models.ImageField(upload_to="categories/", blank=True, validators=[validate_image_size])
+    image_style = models.CharField(
+        max_length=10,
+        choices=ImageStyle.choices,
+        default=ImageStyle.SCENE,
+        help_text="Studio photos sit whole on a white tile; scene photos fill the frame.",
+    )
     sort_order = models.PositiveIntegerField(default=0)
 
     class Meta:
@@ -32,13 +47,16 @@ class Category(RenditionsMixin, TimeStampedModel):
     def get_absolute_url(self):
         return reverse("catalogue:category", args=[self.slug])
 
+    @property
+    def image_fit(self):
+        """How the tile photo fills its frame: "contain" for studio shots, else "cover"."""
+        return "contain" if self.image_style == ImageStyle.STUDIO else "cover"
+
 
 class Item(TimeStampedModel):
     """A rentable product. Stock and availability live on its variants."""
 
-    class ImageStyle(models.TextChoices):
-        STUDIO = "studio", "Studio (white background, shown whole)"
-        SCENE = "scene", "Scene (fills the frame)"
+    ImageStyle = ImageStyle
 
     category = models.ForeignKey(Category, on_delete=models.PROTECT, related_name="items")
     name = models.CharField(max_length=150)

@@ -7,7 +7,7 @@ from django.views.decorators.http import require_GET
 from django.views.decorators.vary import vary_on_headers
 
 from apps.bookings.services.cart import subtotal as cart_subtotal
-from apps.catalogue.models import Category, ItemImage, Package
+from apps.catalogue.models import ItemImage, Package
 from apps.catalogue.services import listing
 from apps.core import site_settings
 from apps.core.services import get_event_date, get_event_place, set_event_date
@@ -38,7 +38,11 @@ def _rental_seo(category):
 @vary_on_headers("HX-Request")
 def catalogue(request, category_slug=None):
     """List rentals, optionally for one category, with availability for the chosen date."""
-    category = get_object_or_404(Category, slug=category_slug) if category_slug else None
+    category = (
+        get_object_or_404(listing.categories_with_items(), slug=category_slug)
+        if category_slug
+        else None
+    )
     date_error = set_event_date(request, request.GET["date"]) if "date" in request.GET else ""
     event_date = get_event_date(request)
     sort = listing.clean_sort(request.GET.get("sort"))

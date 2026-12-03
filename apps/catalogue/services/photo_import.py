@@ -94,7 +94,8 @@ def _import_one(match, file_hash, make_primary, sort_order):
     return photo
 
 
-def _style_for(path):
+def style_for(path):
+    """Studio or scene, judged from the photo file's background."""
     with Image.open(path) as source:
         source.load()
         upright = images.sanitise(source)
@@ -130,7 +131,7 @@ def import_photos(folder, *, dry_run=False):
             report.skipped.append((match.path.name, "already imported"))
             continue
         try:
-            style = _style_for(match.path)
+            style = style_for(match.path)
         except (UnidentifiedImageError, OSError):
             report.unmatched.append((match.path.name, "not a readable image"))
             continue
