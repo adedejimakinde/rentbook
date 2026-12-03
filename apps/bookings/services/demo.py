@@ -25,9 +25,9 @@ from apps.bookings.models import (
     Surface,
 )
 from apps.bookings.services.quote import sales_tax
-from apps.catalogue.models import Item, ItemVariant, Package, PackageItem
+from apps.catalogue.models import Category, Item, ItemVariant, Package, PackageItem
 from apps.catalogue.services import content, images
-from apps.catalogue.services.photo_import import import_photos
+from apps.catalogue.services.photo_import import import_photos, style_for
 from apps.catalogue.services.seed import seed_catalogue
 from apps.core import site_settings
 from apps.core.models import SiteImage
@@ -511,8 +511,41 @@ def _site_image(row, slot, path, alt_text):
     return 1
 
 
+# Category slug -> imported item photo shown on its tile.
+CATEGORY_PHOTOS = {
+    "inflatables": "royal-blue-castle-bounce-house-1.jpg",
+    "games-attractions": "mechanical-bull-1.jpg",
+    "kids": "toddler-soft-play-pink-1.jpg",
+    "tables": "round-table-1.jpg",
+    "seating": "chiavari-chair-gold-1.jpg",
+    "concessions": "cotton-candy-machine-1.jpg",
+    "tents": "frame-tent-1.jpg",
+    "backdrops-decor": "royal-romance-heart-backdrop-1.jpg",
+}
+
+
+def seed_category_photos(folder=None):
+    """Give each category with no image its tile photo. Never replaces an owner's upload.
+
+    Returns how many categories got a photo.
+    """
+    folder = folder or content.PHOTOS_DIR
+    count = 0
+    for category in Category.objects.filter(slug__in=CATEGORY_PHOTOS, image=""):
+        path = folder / CATEGORY_PHOTOS[category.slug]
+        if not path.exists():
+            continue
+        category.image_style = style_for(path)
+        with images.processing_inline(), path.open("rb") as handle:
+            category.image = File(handle, name=path.name)
+            category.save()
+        images.process_image(category)
+        count += 1
+    return count
+
+
 def seed_photos():
-    """Import the item photos, then set the hero and founder photos if they are missing.
+    """Import the item photos, then set hero, founder and category photos where missing.
 
     Returns the number of item photos imported.
     """
@@ -521,6 +554,7 @@ def seed_photos():
     for slot, (file_name, alt_text) in HERO_PHOTOS.items():
         _site_image(row, slot, content.PHOTOS_DIR / file_name, alt_text)
     _site_image(row, SiteImage.Slot.FOUNDER, content.FOUNDER_PHOTO, "Our founder")
+    seed_category_photos()
     return len(report.imported)
 
 
