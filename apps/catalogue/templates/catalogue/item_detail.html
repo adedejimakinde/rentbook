@@ -10,9 +10,9 @@
     <div class="relative" x-data="{ i: 1, upd() { const r = this.$refs.g, w = r.firstElementChild.getBoundingClientRect().width + 10; this.i = Math.min(Math.round(r.scrollLeft / w) + 1, {{ images|length|default:1 }}) } }">
       <ul class="shelf gap-2.5 py-0 lg:px-0" x-ref="g" @scroll.passive="upd()" tabindex="0" aria-label="{{ item.name }} photos">
         {% for image in images %}
-        <li class="{% if images|length > 1 %}w-[86%] lg:w-full{% else %}w-full{% endif %}">{% picture image name=item.name sizes="(min-width: 1024px) 55vw, 86vw" eager=forloop.first ratio="1/1" css="rounded-lg max-h-[45vh] lg:max-h-[520px] w-full" fit=item.image_fit %}</li>
+        <li class="{% if images|length > 1 %}w-[86%] lg:w-full{% else %}w-full{% endif %}">{% picture image name=item.name sizes="(min-width: 1024px) 55vw, 86vw" eager=forloop.first ratio="1/1" css="rounded-lg max-h-[45svh] lg:max-h-[520px] w-full" fit=item.image_fit %}</li>
         {% empty %}
-        <li class="w-full">{% picture None name=item.name ratio="4/3" css="rounded-lg max-h-[45vh] lg:max-h-[520px] w-full" %}</li>
+        <li class="w-full">{% picture None name=item.name ratio="4/3" css="rounded-lg max-h-[45svh] lg:max-h-[520px] w-full" %}</li>
         {% endfor %}
       </ul>
       {% if images|length > 1 %}<span class="absolute right-[calc(var(--gutter)+12px)] top-3 rounded-pill bg-ink/75 px-2.5 py-1 text-caption font-bold text-white lg:right-3" aria-hidden="true"><span x-text="i">1</span> / {{ images|length }}</span>{% endif %}
