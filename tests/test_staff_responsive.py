@@ -1,8 +1,10 @@
-"""Browser checks for the staff screens: no sideways scrolling at 320px and 412px.
+"""Browser checks for the staff screens at phone widths (320, 360, 390, 412 and 430px).
 
 The dashboard, the crew schedule and the calendar are loaded as the owner and as crew with
-very long names, addresses and notes. Needs the Python Playwright package and Chromium;
-skipped with the reason shown where those are missing.
+very long names, addresses and notes. They must not scroll sideways, tap targets must be at
+least 44px, and text must be 12px or larger with WCAG AA contrast (``tests/text_audit.py``).
+Needs the Python Playwright package and Chromium; skipped with the reason shown where those
+are missing.
 """
 
 import os
@@ -12,12 +14,15 @@ import pytest
 from django.urls import reverse
 
 from apps.catalogue.models import Item
+from tests.text_audit import audit_text
 
 sync_api = pytest.importorskip("playwright.sync_api", reason="Python Playwright is not installed")
 
 pytestmark = pytest.mark.django_db(transaction=True)
 
-WIDTHS = (320, 412)
+WIDTHS = (320, 360, 390, 412, 430)
+# Text is also checked on a tablet and a desktop.
+TEXT_WIDTHS = (*WIDTHS, 768, 1280)
 
 
 @pytest.fixture(scope="module")
@@ -42,18 +47,17 @@ SMALL_TARGETS_SCRIPT = """() => [...document.querySelectorAll('a[href], button')
   .filter(([, , width, height]) => height < 44 && height > 0)"""
 
 
-def open_page(browser, base, session, width):
-    context = browser.new_context(viewport={"width": width, "height": 800})
+def open_page(browser, base, session, width, **options):
+    context = browser.new_context(viewport={"width": width, "height": 800}, **options)
     host = re.sub(r"^https?://", "", base).split(":")[0]
     context.add_cookies([{"name": "sessionid", "value": session, "domain": host, "path": "/"}])
     return context, context.new_page()
 
 
-@pytest.mark.parametrize("width", WIDTHS)
-def test_dashboard_and_crew_schedule_do_not_scroll_sideways(browser, staff_pages, width):
-    base, owner_session, crew_session, today = staff_pages
+def staff_checks(owner_session, crew_session, today):
+    """(session, path) for every staff screen."""
     crew_path = reverse("dashboard:crew_day", args=[today.isoformat()])
-    checks = [
+    return [
         (owner_session, reverse("admin:index")),
         (owner_session, reverse("dashboard:calendar")),
         (owner_session, crew_path),
@@ -61,8 +65,13 @@ def test_dashboard_and_crew_schedule_do_not_scroll_sideways(browser, staff_pages
         (owner_session, reverse("dashboard:photo_items")),
         (owner_session, reverse("dashboard:item_photos", args=[Item.objects.first().pk])),
     ]
+
+
+@pytest.mark.parametrize("width", WIDTHS)
+def test_dashboard_and_crew_schedule_do_not_scroll_sideways(browser, staff_pages, width):
+    base, owner_session, crew_session, today = staff_pages
     wide = []
-    for session, path in checks:
+    for session, path in staff_checks(owner_session, crew_session, today):
         context, page = open_page(browser, base, session, width)
         response = page.goto(base + path, wait_until="load")
         assert response.status < 400, (path, response.status)
@@ -87,3 +96,21 @@ def test_tap_targets_are_at_least_44px_on_the_dashboard(browser, staff_pages, wi
     context.close()
     allowed = [row for row in small if row[0] != "INPUT"]
     assert allowed == [], allowed
+
+
+@pytest.mark.parametrize("width", TEXT_WIDTHS)
+def test_staff_text_is_at_least_12px_and_meets_aa_contrast(browser, staff_pages, width):
+    base, owner_session, crew_session, today = staff_pages
+    small, low = {}, {}
+    for session, path in staff_checks(owner_session, crew_session, today):
+        context, page = open_page(browser, base, session, width, reduced_motion="reduce")
+        response = page.goto(base + path, wait_until="load")
+        assert response.status < 400, (path, response.status)
+        too_small, low_contrast = audit_text(page)
+        if too_small:
+            small[path] = too_small
+        if low_contrast:
+            low[path] = low_contrast
+        context.close()
+    assert small == {}, f"Text under 12px at {width}px: {small}"
+    assert low == {}, f"Text under WCAG AA contrast at {width}px (text, ratio, needed): {low}"

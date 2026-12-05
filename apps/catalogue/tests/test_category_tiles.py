@@ -61,14 +61,16 @@ def test_home_tile_shows_studio_photo_contained_and_scene_photo_as_cover(client,
 
     html = client.get(reverse("core:home")).content.decode()
 
-    tiles = html.split('class="lift relative flex aspect-[3/4]')[1:]
+    tiles = html.split('class="lift relative flex aspect-[4/5]')[1:]
     by_name = {
-        name: next(t for t in tiles if f">{name}</a>" in t) for name in ("Seating", "Inflatables")
+        name: next(t for t in tiles if f">{name}</span></a>" in t)
+        for name in ("Seating", "Inflatables")
     }
     assert "object-contain" in by_name["Seating"]
     assert "object-cover" in by_name["Inflatables"]
     for tile in by_name.values():
-        assert "bg-linear-to-b" in tile
+        assert "bg-linear-to-t" in tile  # phones: name on a soft gradient at the bottom
+        assert "bg-linear-to-b" in tile  # tablet and desktop: the original top and bottom fade
         assert "bg-ink/45" not in tile
 
 
@@ -83,7 +85,7 @@ def test_categories_with_no_active_items_are_hidden_everywhere(client):
     home = client.get(reverse("core:home")).content.decode()
     rentals = client.get(reverse("catalogue:list")).content.decode()
 
-    assert ">Seating</a>" in home
+    assert ">Seating</span></a>" in home
     assert ">Chairs<" not in home
     assert 'href="/rentals/chairs/"' not in rentals
     assert client.get(old.get_absolute_url()).status_code == 404

@@ -11,7 +11,7 @@
   </div>
 
   <section class="card mt-4 flex items-start gap-3 p-4" aria-label="Event">
-    <span class="date-tile" aria-hidden="true"><span class="text-[10px] text-brand uppercase">{{ booking.event_date|date:"M" }}</span><span class="text-[17px] leading-5">{{ booking.event_date|date:"j" }}</span></span>
+    <span class="date-tile" aria-hidden="true"><span class="text-caption leading-none text-brand uppercase">{{ booking.event_date|date:"M" }}</span><span class="text-[16px] leading-5">{{ booking.event_date|date:"j" }}</span></span>
     <dl class="min-w-0 flex-1 space-y-1 text-[14px] [overflow-wrap:anywhere]">
       <div><dt class="sr-only">Event date</dt><dd class="font-bold">{{ booking.event_date|date:"l, M j, Y" }}{% if booking.event_start_time %}, starts {{ booking.event_start_time|time:"g:i A" }}{% endif %}</dd></div>
       <div><dt class="inline font-bold">Delivery to:</dt> <dd class="inline whitespace-pre-line text-ink-muted">{{ booking.delivery_address }}</dd></div>

@@ -1,5 +1,5 @@
 {% load core_tags %}<title>{{ meta_title }} | {{ business_name }}</title>
-<section class="bg-surface pb-3 pt-5">
+<section class="bg-surface pb-3 pt-4 sm:pt-5">
   <div class="wrap flex flex-col gap-3 md:flex-row md:items-end md:justify-between md:gap-8">
     <div class="space-y-1">
       <p class="eyebrow">{% if category %}Rentals{% else %}All rentals{% endif %}</p>
@@ -7,7 +7,7 @@
       {% if category.description %}<p class="max-w-[60ch] text-small text-ink-muted">{{ category.description }}</p>{% endif %}
     </div>
     <details class="group rounded-md bg-surface-tint md:w-[min(420px,45%)]"{% if date_error %} open{% endif %}>
-      <summary class="flex min-h-[52px] cursor-pointer items-center gap-3 px-3.5 py-2">
+      <summary class="flex min-h-12 cursor-pointer items-center gap-3 px-3 py-1.5 sm:min-h-[52px] sm:px-3.5 sm:py-2">
         <span class="text-brand">{% icon "calendar" 20 %}</span>
         <span class="flex min-w-0 flex-1 flex-col">
           {% if event_date %}<span class="text-[14px] font-bold">{{ event_date|date:"D, M j" }}{% if event_place %} · {{ event_place }}{% endif %}</span><span class="text-caption font-medium text-ink-muted">Showing what is free on {{ event_date|date:"l, F j" }}</span>
@@ -21,8 +21,8 @@
           <input id="event-date" type="date" name="date" value="{{ event_date|date:'Y-m-d' }}" class="input"{% if date_error %} aria-invalid="true" aria-describedby="event-date-error"{% endif %}>
         </div>
         {% if sort_query %}<input type="hidden" name="sort" value="{{ sort }}">{% endif %}
-        <button type="submit" class="btn btn-brand min-h-[46px]">Show</button>
-        {% if event_date %}<a href="{{ request.path }}?date={{ sort_query }}" hx-get="{{ request.path }}?date={{ sort_query }}" hx-target="#catalogue-results" hx-push-url="true" class="btn btn-ghost min-h-[46px]">Clear</a>{% endif %}
+        <button type="submit" class="btn btn-brand sm:min-h-[46px]">Show</button>
+        {% if event_date %}<a href="{{ request.path }}?date={{ sort_query }}" hx-get="{{ request.path }}?date={{ sort_query }}" hx-target="#catalogue-results" hx-push-url="true" class="btn btn-ghost sm:min-h-[46px]">Clear</a>{% endif %}
         {% if date_error %}<p id="event-date-error" role="alert" class="field-error w-full">{{ date_error }}</p>{% endif %}
       </form>
     </details>

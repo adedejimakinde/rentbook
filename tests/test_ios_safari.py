@@ -8,7 +8,9 @@ Pro Max (their real viewports, pixel ratios, touch and mobile user agents) and c
   as on iOS versions without ``animation-timeline``;
 - no automatic text zoom: a correct viewport tag, ``text-size-adjust`` at 100% and every
   form control at 16px or more, so Safari does not zoom in on focus;
-- tap targets at least 44px by 44px (inline links inside a sentence are exempt).
+- tap targets at least 44px by 44px (inline links inside a sentence are exempt);
+- no text under 12px, and WCAG AA contrast for all text against what is drawn behind it,
+  tinted panels, gradients and photos included (``tests/text_audit.py``).
 
 Set ``IOS_SCREENSHOT_DIR`` to also save a full-page screenshot of every page per device,
 for example ``IOS_SCREENSHOT_DIR=screenshots/ios pytest tests/test_ios_safari.py``.
@@ -25,6 +27,8 @@ import pytest
 from django.contrib.auth import get_user_model
 from django.test import Client
 from django.urls import reverse
+
+from tests.text_audit import audit_text
 
 sync_api = pytest.importorskip("playwright.sync_api", reason="Python Playwright is not installed")
 
@@ -295,13 +299,15 @@ def test_pages_fit_iphone_screens_in_safari(webkit, pages, device):
         found["faint_sections"] = page.evaluate(SECTIONS_SCRIPT)
         found["dropped_rules"] = page.evaluate(DROP_SCROLL_TIMELINES)
         found["faint_without_timelines"] = page.evaluate(SECTIONS_SCRIPT)
+        # Reduced motion shows reveals in their finished state while text is measured.
+        page.emulate_media(reduced_motion="reduce")
+        page.reload(wait_until="load")
+        page.wait_for_timeout(300)
+        found["small_text"], found["low_contrast"] = audit_text(page)
         if shot_dir:
             target = Path(shot_dir) / f"{name}-{slug(device)}.png"
             target.parent.mkdir(parents=True, exist_ok=True)
-            # A full-page shot does not scroll, so show reveals in their finished state.
-            page.emulate_media(reduced_motion="reduce")
-            page.reload(wait_until="load")
-            page.wait_for_timeout(300)
+            # A full-page shot does not scroll; reveals are already in their finished state.
             page.screenshot(path=str(target), full_page=True, scale="css")
         context.close()
 
@@ -327,6 +333,12 @@ def test_pages_fit_iphone_screens_in_safari(webkit, pages, device):
             issues.append(f"inputs under {MIN_INPUT_FONT}px zoom on focus: {found['small_inputs']}")
         if found["small_targets"]:
             issues.append(f"tap targets under {MIN_TAP}px: {found['small_targets'][:8]}")
+        if found["small_text"]:
+            issues.append(f"text under 12px: {found['small_text'][:8]}")
+        if found["low_contrast"]:
+            issues.append(
+                f"text under AA contrast (text, ratio, needed): {found['low_contrast'][:8]}"
+            )
         if found["faint_sections"]:
             issues.append(f"sections not visible: {found['faint_sections'][:5]}")
         if found["faint_without_timelines"]:
