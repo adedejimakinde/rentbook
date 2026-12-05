@@ -4,10 +4,10 @@
 {% block jsonld %}{% local_business_jsonld %}{% endblock %}
 {% block content %}
 {% with first=event_tabs.0 %}
-<section aria-labelledby="hero-title" class="pt-4 md:pt-8"
+<section aria-labelledby="hero-title" class="pt-3 md:pt-8"
          x-data="{ tab: '{{ first.key }}', t: { eyebrow: '', title: '', text: '', cta: '', url: '' }, pick(el) { this.tab = el.dataset.key; this.t = { ...el.dataset } }, move(d) { const tabs = [...this.$refs.tabs.querySelectorAll('[role=tab]')]; const i = (tabs.findIndex(b => b.dataset.key === this.tab) + d + tabs.length) % tabs.length; tabs[i].focus(); this.pick(tabs[i]) } }"
          x-init="pick($refs.tabs.querySelector('[aria-selected=true]'))">
-  <div role="tablist" aria-label="Event types" x-ref="tabs" class="shelf gap-2 pb-3 pt-1 md:pb-4" @keydown.right.prevent="move(1)" @keydown.left.prevent="move(-1)">
+  <div role="tablist" aria-label="Event types" x-ref="tabs" class="shelf gap-2 pb-2 pt-1 sm:pb-3 md:pb-4" @keydown.right.prevent="move(1)" @keydown.left.prevent="move(-1)">
     {% for tab in event_tabs %}
     <button type="button" role="tab" id="tab-{{ tab.key }}" aria-controls="hero-panel" class="chip"
             aria-selected="{% if forloop.first %}true{% else %}false{% endif %}" :aria-selected="(tab === '{{ tab.key }}').toString()" :tabindex="tab === '{{ tab.key }}' ? 0 : -1"
@@ -17,17 +17,17 @@
   </div>
 
   <div id="hero-panel" role="tabpanel" :aria-labelledby="'tab-' + tab" aria-labelledby="tab-{{ first.key }}" class="wrap grid grid-cols-1 gap-x-10 md:grid-cols-[minmax(0,1fr)_minmax(0,1.1fr)] md:items-center [grid-template-areas:'text'_'media'_'card'] md:[grid-template-areas:'text_media'_'card_media']">
-    <div class="flex flex-col gap-3 [grid-area:text]">
+    <div class="flex flex-col gap-2 [grid-area:text] sm:gap-3">
       <p class="eyebrow rise" x-text="t.eyebrow">{{ first.eyebrow }}</p>
       <h1 id="hero-title" class="t-display rise rise-1" x-text="t.title">{{ first.title }}</h1>
       <p class="rise rise-2 max-w-[46ch] text-ink-muted md:text-body-lg" x-text="t.text">{{ first.text }}</p>
-      <div class="rise rise-3 mt-1 flex flex-wrap items-center gap-x-3 gap-y-2">
+      <div class="rise rise-3 mt-1 flex flex-wrap items-center gap-x-2 gap-y-2 sm:gap-x-3">
         <a href="{{ first.url|default:'/rentals/' }}" :href="t.url" class="btn btn-primary btn-lg" x-text="t.cta">{{ first.cta }}</a>
         <a href="#how" class="btn btn-ghost btn-lg">How it works{% icon "chevron-right" 16 stroke=2.5 %}</a>
       </div>
     </div>
 
-    <div class="hero-media rise rise-2 mt-4 [grid-area:media] md:mt-0">
+    <div class="hero-media rise rise-2 mt-3 [grid-area:media] sm:mt-4 md:mt-0">
       {% for tab in event_tabs %}
       <div class="absolute inset-0"{% if not forloop.first %} hidden{% endif %} :hidden="tab !== '{{ tab.key }}'">
         {% if tab.image %}{% picture tab.image name=tab.image_name sizes="(min-width: 768px) 55vw, 100vw" eager=forloop.first css="h-full w-full" %}
@@ -41,8 +41,8 @@
       {% endfor %}
     </div>
 
-    <div id="check" class="relative z-10 mx-4 -mt-9 [grid-area:card] md:mx-0 md:mt-6" aria-labelledby="check-heading">
-      <div class="rounded-[20px] bg-surface p-4 shadow-lift">
+    <div id="check" class="relative z-10 mx-3 -mt-8 [grid-area:card] sm:mx-4 sm:-mt-9 md:mx-0 md:mt-6" aria-labelledby="check-heading">
+      <div class="rounded-md bg-surface p-3 shadow-lift sm:rounded-[20px] sm:p-4">
         <h2 id="check-heading" class="sr-only">Check availability</h2>
         {% include "core/_quick_check_form.html" %}
         <div id="quick-check-result" aria-live="polite"></div>
@@ -52,7 +52,7 @@
 </section>
 {% endwith %}
 
-<div class="mt-6 border-y border-border py-3 md:mt-10" role="region" aria-label="Areas we deliver to">
+<div class="mt-5 border-y border-border py-2.5 sm:mt-6 sm:py-3 md:mt-10" role="region" aria-label="Areas we deliver to">
   <div class="marquee-track" tabindex="0">
     <ul class="marquee text-small font-bold text-ink-muted">
       {% for city in service_cities %}<li class="flex items-center gap-7 whitespace-nowrap">{{ city }}<span class="h-1.5 w-1.5 rounded-pill bg-accent-bright" aria-hidden="true"></span></li>{% endfor %}
@@ -63,31 +63,31 @@
 
 {% if categories %}
 <section class="section reveal" aria-labelledby="categories-heading">
-  {% include "components/_shelf.html" with entries=categories card="core/_category_card.html" eyebrow="Shop by category" title="What are you planning?" heading_id="categories-heading" link_url="/rentals/" link_label="All rentals" item_class="w-[clamp(140px,40vw,200px)]" %}
+  {% include "components/_shelf.html" with entries=categories card="core/_category_card.html" eyebrow="Shop by category" title="What are you planning?" heading_id="categories-heading" link_url="/rentals/" link_label="All rentals" item_class="w-[clamp(124px,38vw,170px)] sm:w-[clamp(140px,40vw,200px)]" %}
 </section>
 {% endif %}
 
 {% if featured %}
 <section class="section reveal" aria-labelledby="featured-heading">
-  {% include "components/_shelf.html" with entries=featured card="core/_featured_card.html" eyebrow="Guest favourites" title="Most popular in DFW" heading_id="featured-heading" link_url="/rentals/" link_label="See all" item_class="w-[clamp(220px,62vw,280px)]" %}
+  {% include "components/_shelf.html" with entries=featured card="core/_featured_card.html" eyebrow="Guest favourites" title="Most popular in DFW" heading_id="featured-heading" link_url="/rentals/" link_label="See all" item_class="w-[clamp(150px,52vw,210px)] sm:w-[clamp(220px,62vw,280px)]" %}
 </section>
 {% endif %}
 
 <section class="section wrap reveal" aria-labelledby="packages-heading">
-  <div class="relative flex flex-col gap-3 overflow-hidden rounded-lg bg-brand-deep px-6 py-7 text-white md:px-10 md:py-10">
-    <span class="blob -bottom-16 -right-16 h-44 w-44 bg-brand" aria-hidden="true"></span>
-    <span class="blob bottom-6 right-6 h-10 w-10 bg-accent-bright" aria-hidden="true"></span>
-    <p class="eyebrow relative text-surface-tint">Party packages</p>
-    <h2 id="packages-heading" class="t-h1 relative max-w-[18ch]">Everything for the party, one price</h2>
-    <p class="relative max-w-[30ch] text-surface-tint">Bounce house, tables, chairs and treats bundled together, so you check out once.</p>
-    {% if show_packages %}<a href="{% url 'catalogue:packages' %}" class="btn btn-white btn-lg relative self-start">View packages</a>
-    {% else %}<a href="{% url 'core:contact' %}" class="btn btn-white btn-lg relative self-start">Ask for a bundle</a>{% endif %}
+  <div class="relative flex flex-col gap-2 overflow-hidden rounded-md bg-surface-tint px-4 py-5 text-ink sm:gap-3 sm:rounded-lg sm:bg-brand-deep sm:px-6 sm:py-7 sm:text-white md:px-10 md:py-10">
+    <span class="blob -bottom-16 -right-16 hidden h-44 w-44 bg-brand sm:block" aria-hidden="true"></span>
+    <span class="blob bottom-5 right-5 h-8 w-8 bg-accent-bright sm:bottom-6 sm:right-6 sm:h-10 sm:w-10" aria-hidden="true"></span>
+    <p class="eyebrow relative sm:text-surface-tint">Party packages</p>
+    <h2 id="packages-heading" class="t-h2 relative max-w-[18ch] sm:text-[clamp(22px,1.6vw+16px,26px)] sm:leading-[1.22]">Everything for the party, one price</h2>
+    <p class="relative max-w-[30ch] text-ink-muted sm:text-surface-tint">Bounce house, tables, chairs and treats bundled together, so you check out once.</p>
+    {% if show_packages %}<a href="{% url 'catalogue:packages' %}" class="btn btn-brand btn-lg relative mt-1 self-start sm:bg-white sm:text-brand-deep">View packages</a>
+    {% else %}<a href="{% url 'core:contact' %}" class="btn btn-brand btn-lg relative mt-1 self-start sm:bg-white sm:text-brand-deep">Ask for a bundle</a>{% endif %}
   </div>
 </section>
 
 <section id="how" class="section wrap reveal" aria-labelledby="how-heading">
   {% include "components/_section_header.html" with eyebrow="How it works" title="Three steps. We do the heavy lifting." id="how-heading" %}
-  <ol class="mt-5 grid grid-cols-1 gap-5 md:grid-cols-3 md:gap-8">
+  <ol class="mt-4 grid grid-cols-1 gap-4 sm:mt-5 sm:gap-5 md:grid-cols-3 md:gap-8">
     <li class="flex items-start gap-4"><span class="step-num" aria-hidden="true">1</span><div class="space-y-1 pt-0.5"><h3 class="t-h3">Pick your date and address</h3><p class="text-[14px] text-ink-muted">See instantly what is free and what delivery costs.</p></div></li>
     <li class="flex items-start gap-4"><span class="step-num" aria-hidden="true">2</span><div class="space-y-1 pt-0.5"><h3 class="t-h3">Check out and pay online</h3><p class="text-[14px] text-ink-muted">Pay a deposit by card, bank, Zelle or Cash App. Your invoice arrives right away.</p></div></li>
     <li class="flex items-start gap-4"><span class="step-num" aria-hidden="true">3</span><div class="space-y-1 pt-0.5"><h3 class="t-h3">We deliver, set up, pick up</h3><p class="text-[14px] text-ink-muted">Our crew arrives before your guests and clears everything after.</p></div></li>
@@ -103,12 +103,12 @@
 
 {% if reviews %}
 <section class="section reveal" aria-labelledby="reviews-heading">
-  {% include "components/_shelf.html" with entries=reviews card="core/_review_card.html" eyebrow="Reviews" title="What DFW families say" heading_id="reviews-heading" item_class="w-[clamp(260px,75vw,320px)]" %}
+  {% include "components/_shelf.html" with entries=reviews card="core/_review_card.html" eyebrow="Reviews" title="What DFW families say" heading_id="reviews-heading" item_class="w-[clamp(240px,72vw,300px)] sm:w-[clamp(260px,75vw,320px)]" %}
 </section>
 {% endif %}
 
 <section class="section wrap reveal" aria-labelledby="wa-heading">
-  <div class="flex flex-col gap-3 rounded-lg bg-success-tint px-6 py-6 md:flex-row md:items-center md:justify-between md:gap-8 md:px-10 md:py-8">
+  <div class="flex flex-col gap-3 rounded-md bg-success-tint px-4 py-5 sm:rounded-lg sm:px-6 sm:py-6 md:flex-row md:items-center md:justify-between md:gap-8 md:px-10 md:py-8">
     <div class="space-y-2">
       <h2 id="wa-heading" class="t-h2">Planning something big?</h2>
       <p class="max-w-[52ch] text-ink-muted">Send the date, headcount and venue. We'll tell you how many chairs, tables and linens you need.</p>
