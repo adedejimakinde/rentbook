@@ -1,7 +1,9 @@
 """Browser checks for the public site's responsive layout.
 
-Every public page is loaded in Chromium at phone widths with a cart, a booking and very
-long customer details, and must never scroll sideways. The floating WhatsApp button must
+Every public page is loaded in Chromium at phone widths (320, 360, 390, 412 and 430px) with
+a cart, a booking and very long customer details, and must never scroll sideways. Its text
+must be 12px or larger and meet WCAG AA contrast on whatever is drawn behind it (see
+``tests/text_audit.py``). The floating WhatsApp button must
 never sit on top of a control or a price, and the contact form's spam trap must stay
 off screen.
 
@@ -15,12 +17,15 @@ import re
 import pytest
 
 from tests.browser_data import ZIP
+from tests.text_audit import audit_text
 
 sync_api = pytest.importorskip("playwright.sync_api", reason="Python Playwright is not installed")
 
 pytestmark = pytest.mark.django_db(transaction=True)
 
-OVERFLOW_WIDTHS = (320, 412)
+OVERFLOW_WIDTHS = (320, 360, 390, 412, 430)
+# Text is also checked on a tablet and a desktop, which keep the larger scale.
+TEXT_WIDTHS = (*OVERFLOW_WIDTHS, 768, 1280)
 
 
 @pytest.fixture(scope="module")
@@ -39,8 +44,8 @@ def browser():
     os.environ.pop("DJANGO_ALLOW_ASYNC_UNSAFE", None)
 
 
-def open_page(browser, base, session, width, height=800):
-    context = browser.new_context(viewport={"width": width, "height": height})
+def open_page(browser, base, session, width, height=800, **options):
+    context = browser.new_context(viewport={"width": width, "height": height}, **options)
     host = re.sub(r"^https?://", "", base).split(":")[0]
     context.add_cookies([{"name": "sessionid", "value": session, "domain": host, "path": "/"}])
     return context, context.new_page()
@@ -59,6 +64,25 @@ def test_no_public_page_scrolls_sideways(browser, site, width):
             wide.append((path, scroll_width))
     context.close()
     assert wide == [], f"Pages wider than {width}px: {wide}"
+
+
+@pytest.mark.parametrize("width", TEXT_WIDTHS)
+def test_public_text_is_at_least_12px_and_meets_aa_contrast(browser, site, width):
+    base, session, paths = site
+    # Reduced motion shows every reveal in its finished state while the page is measured.
+    context, page = open_page(browser, base, session, width, reduced_motion="reduce")
+    small, low = {}, {}
+    for path in paths:
+        response = page.goto(base + path, wait_until="load")
+        assert response.status < 400, (path, response.status)
+        too_small, low_contrast = audit_text(page)
+        if too_small:
+            small[path] = too_small
+        if low_contrast:
+            low[path] = low_contrast
+    context.close()
+    assert small == {}, f"Text under 12px at {width}px: {small}"
+    assert low == {}, f"Text under WCAG AA contrast at {width}px (text, ratio, needed): {low}"
 
 
 COVERED_SCRIPT = """() => {
