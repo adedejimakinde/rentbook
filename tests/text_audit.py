@@ -40,7 +40,7 @@ LIST_TEXT_SCRIPT = r"""(firstScreen) => {
   // sticky bar or the floating WhatsApp button; it is then measured on another screen.
   const grid = [];
   for (const fx of [0.02, 0.25, 0.5, 0.75, 0.98]) {
-    for (const fy of [0.15, 0.5, 0.85]) grid.push([fx, fy]);
+    for (const fy of [0.02, 0.5, 0.98]) grid.push([fx, fy]);
   }
   const covered = (el, r) => grid
     .some(([fx, fy]) => {
