@@ -1,7 +1,7 @@
 {% load static core_tags %}<header class="site-header" x-data="{ open: false }" @keydown.escape.window="open = false">
   <div class="wrap">
     <a href="{% url 'core:home' %}" class="flex min-h-11 shrink-0 items-center" aria-label="{{ business_name }} home">
-      <img src="{% static 'brand/atglace-logo-header-90.webp' %}" srcset="{% static 'brand/atglace-logo-header-90.webp' %} 1x, {% static 'brand/atglace-logo-header-180.webp' %} 2x" width="90" height="48" alt="Atglace Events &amp; Rentals LLC" class="h-10 w-auto min-[360px]:h-12">
+      <img src="{% static 'brand/atglace-logo-header-90.webp' %}" srcset="{% static 'brand/atglace-logo-header-90.webp' %} 1x, {% static 'brand/atglace-logo-header-180.webp' %} 2x" width="90" height="48" alt="Atglace Event Rental LLC" class="h-10 w-auto min-[360px]:h-12">
     </a>
     <nav class="hidden items-center gap-1 lg:flex" aria-label="Main">
       {% include "core/_nav_links.html" with link_class="nav-link" %}

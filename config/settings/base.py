@@ -208,7 +208,7 @@ STATUS_LINK_DAYS = env.int("STATUS_LINK_DAYS", default=180)
 # the terms page changes; each booking records the version accepted.
 TERMS_VERSION = env("TERMS_VERSION", default="2026-11-draft")
 
-BUSINESS_NAME = env("BUSINESS_NAME", default="Atglace Events & Rentals LLC")
+BUSINESS_NAME = env("BUSINESS_NAME", default="Atglace Event Rental LLC")
 BUSINESS_TAGLINE = env("BUSINESS_TAGLINE", default="Your one-stop shop for event rentals")
 BUSINESS_AREA = env("BUSINESS_AREA", default="DFW area")
 BUSINESS_PHONE = env("BUSINESS_PHONE", default="469-347-4687")

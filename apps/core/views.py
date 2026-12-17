@@ -174,7 +174,7 @@ def contact(request):
         request,
         "core/contact.html",
         "Contact us",
-        "Message Atglace Events & Rentals about your DFW party rental, or call or WhatsApp us "
+        "Message Atglace Event Rental about your DFW party rental, or call or WhatsApp us "
         "for a quick answer on dates and delivery.",
         form=form,
     )
@@ -195,7 +195,7 @@ def terms(request):
         request,
         "core/terms.html",
         "Rental terms",
-        "The rental terms for bookings with Atglace Events & Rentals: cancellation, weather, "
+        "The rental terms for bookings with Atglace Event Rental: cancellation, weather, "
         "damage and setup requirements.",
         sections=TERMS_SECTIONS,
         terms_version=settings.TERMS_VERSION,
@@ -212,7 +212,7 @@ def privacy(request):
         request,
         "core/privacy.html",
         "Privacy policy",
-        "How Atglace Events & Rentals collects, uses and protects your information when you "
+        "How Atglace Event Rental collects, uses and protects your information when you "
         "browse, check out and pay.",
         updated=PRIVACY_UPDATED,
     )
