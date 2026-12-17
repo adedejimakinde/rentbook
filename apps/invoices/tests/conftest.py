@@ -15,7 +15,7 @@ def pricing(settings):
     settings.TAX_SETUP = False
     settings.DEPOSIT_PERCENT = 50
     settings.SITE_URL = "https://rentals.example"
-    settings.BUSINESS_NAME = "Atglace Events & Rentals LLC"
+    settings.BUSINESS_NAME = "Atglace Event Rental LLC"
     settings.BUSINESS_EMAIL = "owner@rentals.example"
     settings.DEFAULT_FROM_EMAIL = "bookings@rentals.example"
     settings.ZELLE_RECIPIENT = "pay@rentals.example"
