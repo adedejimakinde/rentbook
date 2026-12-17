@@ -62,6 +62,26 @@ def _payment(payment):
     }
 
 
+def _history(booking):
+    """Every rental payment received on the booking, oldest first, net of refunds."""
+    received = booking.payments.filter(
+        kind__in=Payment.RENTAL_KINDS,
+        status__in=(Payment.Status.SUCCEEDED, Payment.Status.REFUNDED),
+    ).order_by("received_at", "created_at", "pk")
+    return [
+        {
+            "id": payment.pk,
+            "kind": payment.get_kind_display(),
+            "method": payment.get_method_display() or "",
+            "amount": money(payment.amount),
+            "refunded": money(payment.amount - payment.rental_net),
+            "reference": payment.reference,
+            "received_at": _iso(payment.received_at or payment.created_at),
+        }
+        for payment in received
+    ]
+
+
 def _refund(entry=None, *, amount=None, method="", reference="", refund_of=None):
     if entry is not None:
         return {
@@ -147,6 +167,8 @@ def build(booking, *, payment=None, refund=None):
         "payment_instructions": manual_service.instructions(),
         "payment": _payment(payment) if payment is not None else None,
         "refund": refund,
+        "payment_history": _history(booking),
+        "balance_due_date": _iso(booking.balance_due_by),
     }
     return data
 

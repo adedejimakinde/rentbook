@@ -7,7 +7,8 @@ Booking reference: {{ reference }}
 Balance due: {{ balance_due|usd }}. Pay by card or bank account: {{ balance_url }}
 {% endif %}
 View your booking and download your documents: {{ status_url }}
-
+{% if my_bookings_url %}All your bookings in one place (My bookings): {{ my_bookings_url }}
+{% endif %}
 {{ business_name }}
 Questions? Call {{ business_phone }} or reply to this email and quote {{ reference }}.
 {% endautoescape %}

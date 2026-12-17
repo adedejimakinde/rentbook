@@ -12,8 +12,9 @@ from django.shortcuts import get_object_or_404, redirect, render
 from django.utils import timezone
 from django.views.decorators.http import require_POST
 
-from apps.bookings.models import Booking
+from apps.bookings.models import Booking, BookingRequest
 from apps.bookings.services import lifecycle
+from apps.bookings.services import requests as request_service
 from apps.catalogue.models import Item, ItemImage
 from apps.catalogue.services import photos
 from apps.core import site_settings
@@ -199,17 +200,54 @@ def resolve_attention(request, booking_id):
     except lifecycle.BookingStateError as problem:
         error = str(problem)
     if is_htmx(request):
-        context = {
-            "attention": overview.attention_rows(),
-            "can_resolve": True,
-            "error_booking": booking.pk if error else None,
-            "error": error,
-        }
+        context = _attention_context(error_booking=booking.pk if error else None, error=error)
         return render(request, "dashboard/_needs_attention.html", context)
     if error:
         messages.error(request, error)
     else:
         messages.success(request, f"Booking #{booking.pk} resolved.")
+    return redirect("admin:index")
+
+
+def _attention_context(**extra):
+    return {
+        "attention": overview.attention_rows(),
+        "customer_requests": request_service.open_requests(),
+        "can_resolve": True,
+        **extra,
+    }
+
+
+@require_POST
+@staff_view(RESOLVE)
+def answer_request(request, request_id):
+    """Approve or decline a customer's change or cancellation request, with a reply to them.
+
+    The booking itself is not changed here: staff make any change in the admin.
+    """
+    decision = request.POST.get("decision")
+    error = ""
+    if decision not in ("approve", "decline"):
+        error = "Choose approve or decline."
+    else:
+        try:
+            request_service.decide(
+                request_id,
+                approve=decision == "approve",
+                reply=request.POST.get("reply", ""),
+                by=request.user,
+            )
+        except BookingRequest.DoesNotExist:
+            raise Http404 from None
+        except request_service.RequestError as problem:
+            error = str(problem)
+    if is_htmx(request):
+        context = _attention_context(error_request=request_id if error else None, error=error)
+        return render(request, "dashboard/_needs_attention.html", context)
+    if error:
+        messages.error(request, error)
+    else:
+        messages.success(request, "Reply sent to the customer.")
     return redirect("admin:index")
 
 

@@ -17,7 +17,7 @@ from django.views.decorators.cache import never_cache
 from django.views.decorators.http import require_http_methods, require_POST
 
 from apps.bookings import flow_forms
-from apps.bookings.services import booking_flow, lifecycle, links
+from apps.bookings.services import booking_flow, lifecycle, links, payment_terms
 from apps.bookings.services import cart as cart_service
 from apps.bookings.services import quote as quote_service
 from apps.core import site_settings
@@ -278,6 +278,10 @@ def _review_context(request, form, **extra):
     )
 
 
+def _flow_event_date(request):
+    return date.fromisoformat(booking_flow.get_flow(request)[booking_flow.EVENT]["event_date"])
+
+
 @never_cache
 @booking_open
 def review(request):
@@ -287,11 +291,12 @@ def review(request):
         return blocked
     if not site_settings.active_payment_choices():
         return render(request, "bookings/paused.html", {"meta_title": "Online booking is paused"})
+    full_only = payment_terms.must_pay_in_full(_flow_event_date(request))
     if request.method != "POST":
-        context = _review_context(request, flow_forms.ReviewForm())
+        context = _review_context(request, flow_forms.ReviewForm(full_only=full_only))
         return render(request, "bookings/review.html", context)
 
-    form = flow_forms.ReviewForm(request.POST)
+    form = flow_forms.ReviewForm(request.POST, full_only=full_only)
     if not form.is_valid():
         return render(request, "bookings/review.html", _review_context(request, form), status=422)
 
@@ -314,7 +319,9 @@ def review(request):
             choice=choice,
         )
     except booking_flow.NotAllowed as problem:
-        context = _review_context(request, flow_forms.ReviewForm(), submit_error=str(problem))
+        context = _review_context(
+            request, flow_forms.ReviewForm(full_only=full_only), submit_error=str(problem)
+        )
         return render(request, "bookings/review.html", context, status=409)
     except quote_service.QuoteNotBookable:
         context = _review_context(

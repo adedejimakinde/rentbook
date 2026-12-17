@@ -1,5 +1,7 @@
 """Shared abstract models."""
 
+from decimal import Decimal
+
 from django.conf import settings as django_settings
 from django.core.exceptions import ValidationError
 from django.core.validators import MaxValueValidator, MinValueValidator
@@ -82,6 +84,26 @@ class Review(TimeStampedModel):
         return f"{self.customer_name} ({self.rating}/5)"
 
 
+class DepositType(models.TextChoices):
+    PERCENT = "percent", "A percent of the total"
+    FIXED = "fixed", "A fixed amount"
+
+
+class UnpaidBalanceAction(models.TextChoices):
+    REMIND = "remind", "Remind only"
+    FLAG = "flag", "Flag for review (Needs attention)"
+
+
+def default_deposit_percent():
+    """The starting deposit percent, from the DEPOSIT_PERCENT environment setting."""
+    return Decimal(django_settings.DEPOSIT_PERCENT)
+
+
+def default_balance_due_days():
+    """The starting balance due window, from the BALANCE_DUE_DAYS_BEFORE environment setting."""
+    return django_settings.BALANCE_DUE_DAYS_BEFORE
+
+
 class SiteSettings(TimeStampedModel):
     """Owner-controlled switches. One row (pk=1); read it through apps.core.site_settings."""
 
@@ -136,12 +158,74 @@ class SiteSettings(TimeStampedModel):
         help_text="Shown with the founder photo on the About page. Leave blank to hide the name.",
     )
 
+    deposit_type = models.CharField(
+        "Deposit is",
+        max_length=10,
+        choices=DepositType.choices,
+        default=DepositType.PERCENT,
+    )
+    deposit_percent = models.DecimalField(
+        "Deposit percent",
+        max_digits=5,
+        decimal_places=2,
+        default=default_deposit_percent,
+        validators=[MinValueValidator(Decimal("1")), MaxValueValidator(Decimal("100"))],
+        help_text="Share of the rental total, when the deposit is a percent.",
+    )
+    deposit_fixed_amount = models.DecimalField(
+        "Deposit fixed amount",
+        max_digits=10,
+        decimal_places=2,
+        default=0,
+        validators=[MinValueValidator(0)],
+        help_text="Dollar amount, when the deposit is a fixed amount.",
+    )
+    deposit_minimum = models.DecimalField(
+        "Minimum deposit",
+        max_digits=10,
+        decimal_places=2,
+        default=0,
+        validators=[MinValueValidator(0)],
+        help_text="The deposit is never less than this (or the whole total, if smaller).",
+    )
+    balance_due_days = models.PositiveSmallIntegerField(
+        "Balance due (days before the event)",
+        default=default_balance_due_days,
+        validators=[MaxValueValidator(365)],
+        help_text="Bookings made inside this window pay in full.",
+    )
+    unpaid_balance_action = models.CharField(
+        "If the balance is unpaid at the due date",
+        max_length=10,
+        choices=UnpaidBalanceAction.choices,
+        default=UnpaidBalanceAction.REMIND,
+        help_text="Bookings are never cancelled automatically.",
+    )
+    flexible_instalments = models.BooleanField(
+        "Flexible instalments",
+        default=False,
+        help_text="Customers may pay any amount toward the balance, as often as they like.",
+    )
+    instalment_minimum = models.DecimalField(
+        "Smallest instalment",
+        max_digits=10,
+        decimal_places=2,
+        default=Decimal("25.00"),
+        validators=[MinValueValidator(Decimal("1.00"))],
+        help_text="A smaller balance can always be paid off in one go.",
+    )
+
     class Meta:
         verbose_name = "Site settings"
         verbose_name_plural = "Site settings"
 
     def __str__(self):
         return "Site settings"
+
+    def clean(self):
+        """A fixed deposit needs an amount."""
+        if self.deposit_type == DepositType.FIXED and not self.deposit_fixed_amount:
+            raise ValidationError({"deposit_fixed_amount": "Enter the fixed deposit amount."})
 
 
 class SiteImage(RenditionsMixin, TimeStampedModel):

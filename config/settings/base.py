@@ -171,6 +171,7 @@ STRIPE_SECRET_KEY = env("STRIPE_SECRET_KEY", default="")
 STRIPE_PUBLISHABLE_KEY = env("STRIPE_PUBLISHABLE_KEY", default="")
 STRIPE_WEBHOOK_SECRET = env("STRIPE_WEBHOOK_SECRET", default="")
 # Percentage of the booking total taken as the deposit.
+# Starting value of the owner's deposit percent (Site settings > Payment plan).
 DEPOSIT_PERCENT = env.int("DEPOSIT_PERCENT", default=50)
 if not 1 <= DEPOSIT_PERCENT <= 100:
     raise ValueError("DEPOSIT_PERCENT must be between 1 and 100.")
@@ -286,7 +287,12 @@ TWILIO_WHATSAPP_FROM = env("TWILIO_WHATSAPP_FROM", default="")
 # kind=HX...,kind=HX... A kind with no template is not sent on WhatsApp.
 WHATSAPP_TEMPLATES = env.dict("WHATSAPP_TEMPLATES", default={})
 OWNER_PHONE = env("OWNER_PHONE", default="")
-# Days before the event the first balance reminder goes out.
+# Starting value of the owner's "balance due X days before the event" setting
+# (Site settings > Payment plan). The first balance reminder goes out on that day.
 BALANCE_DUE_DAYS_BEFORE = env.int("BALANCE_DUE_DAYS_BEFORE", default=7)
+# Request header holding the visitor's real IP, set by the proxy in front of the
+# site (CF-Connecting-IP behind Cloudflare). Blank: use the connection address.
+# Only set it when every request passes through that proxy.
+CLIENT_IP_HEADER = env("CLIENT_IP_HEADER", default="")
 # Link in the thank-you message after the event; no thank-you is sent without it.
 REVIEW_URL = env("REVIEW_URL", default="")

@@ -1,6 +1,6 @@
 """Booking models: a customer's booking and the variants it reserves."""
 
-from decimal import ROUND_HALF_UP, Decimal
+from decimal import Decimal
 
 from django.conf import settings
 from django.contrib.postgres.fields import ArrayField
@@ -381,6 +381,27 @@ class Booking(TimeStampedModel):
     )
     sms_consent_at = models.DateTimeField(null=True, blank=True)
 
+    deposit_type = models.CharField(
+        max_length=10,
+        blank=True,
+        help_text="Deposit rule copied from Site settings when booked. Blank: the current rule.",
+    )
+    deposit_value = models.DecimalField(
+        max_digits=10,
+        decimal_places=2,
+        null=True,
+        blank=True,
+        help_text="The deposit percent, or the fixed amount in dollars.",
+    )
+    deposit_minimum = models.DecimalField(
+        max_digits=10, decimal_places=2, default=0, validators=[MinValueValidator(0)]
+    )
+    balance_due_date = models.DateField(
+        null=True,
+        blank=True,
+        help_text="When the balance is due. Copied from Site settings when booked.",
+    )
+
     objects = BookingQuerySet.as_manager()
 
     class Meta:
@@ -433,9 +454,17 @@ class Booking(TimeStampedModel):
 
     @property
     def deposit_amount(self):
-        """The share of the total (DEPOSIT_PERCENT) that secures the booking."""
-        share = self.total * Decimal(settings.DEPOSIT_PERCENT) / Decimal(100)
-        return share.quantize(Decimal("0.01"), rounding=ROUND_HALF_UP)
+        """The part of the total that secures the booking, by the booking's deposit rule."""
+        from apps.bookings.services import payment_terms
+
+        return payment_terms.deposit_for(self.total, payment_terms.rule_for(self))
+
+    @property
+    def balance_due_by(self):
+        """The date the balance is due: the booking's own, or from the current settings."""
+        from apps.bookings.services import payment_terms
+
+        return payment_terms.balance_due_date(self)
 
     @property
     def amount_paid(self):
@@ -472,6 +501,13 @@ class BookingLogEntry(TimeStampedModel):
     """One thing staff did to a booking that is worth remembering: what, why, who and when."""
 
     RESOLVED_ATTENTION = "resolved_attention"
+    BALANCE_OVERDUE = "balance_overdue"
+    CUSTOMER_REQUEST = "customer_request"
+    LABELS = {
+        RESOLVED_ATTENTION: "Resolved attention",
+        BALANCE_OVERDUE: "Balance overdue",
+        CUSTOMER_REQUEST: "Customer request",
+    }
 
     booking = models.ForeignKey(Booking, on_delete=models.CASCADE, related_name="log")
     action = models.CharField(max_length=40)
@@ -492,7 +528,7 @@ class BookingLogEntry(TimeStampedModel):
         return f"{self.get_action_label()} on booking #{self.booking_id}"
 
     def get_action_label(self):
-        return {self.RESOLVED_ATTENTION: "Resolved attention"}.get(self.action, self.action)
+        return self.LABELS.get(self.action, self.action)
 
 
 class BookingItem(TimeStampedModel):
@@ -563,3 +599,50 @@ class BookingPackage(TimeStampedModel):
 
     def __str__(self):
         return f"{self.quantity} x {self.name}"
+
+
+class BookingRequest(TimeStampedModel):
+    """A customer's request, from My bookings, to change or cancel a booking.
+
+    Nothing about the booking changes on its own: the owner reads the request,
+    makes any change herself, then approves or declines it with a reply that
+    is sent to the customer.
+    """
+
+    class Kind(models.TextChoices):
+        CHANGE = "change", "Change"
+        CANCEL = "cancel", "Cancellation"
+
+    class Status(models.TextChoices):
+        OPEN = "open", "Open"
+        APPROVED = "approved", "Approved"
+        DECLINED = "declined", "Declined"
+
+    booking = models.ForeignKey(Booking, on_delete=models.CASCADE, related_name="requests")
+    kind = models.CharField(max_length=10, choices=Kind.choices)
+    message = models.TextField()
+    status = models.CharField(
+        max_length=10, choices=Status.choices, default=Status.OPEN, db_index=True
+    )
+    reply = models.TextField(blank=True, help_text="Sent to the customer with the decision.")
+    decided_by = models.ForeignKey(
+        settings.AUTH_USER_MODEL,
+        on_delete=models.SET_NULL,
+        null=True,
+        blank=True,
+        related_name="+",
+    )
+    decided_at = models.DateTimeField(null=True, blank=True)
+
+    class Meta:
+        ordering = ["created_at", "pk"]
+        constraints = [
+            models.UniqueConstraint(
+                fields=["booking", "kind"],
+                condition=Q(status="open"),
+                name="one_open_request_per_kind",
+            ),
+        ]
+
+    def __str__(self):
+        return f"{self.get_kind_display()} request on booking #{self.booking_id}"

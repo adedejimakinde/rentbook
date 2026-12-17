@@ -1,0 +1,6 @@
+{% extends "notifications/email/base.txt" %}
+{% block heading %}Your {{ request.get_kind_display|lower }} request was {{ request.get_status_display|lower }}{% endblock %}
+{% block body %}Hi {{ booking.customer_name }}, thank you for your message about your event on {{ booking.event_date|date:"l, F j, Y" }}. Here is our reply:
+
+{{ request.reply }}
+{% endblock %}

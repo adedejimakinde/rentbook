@@ -15,6 +15,16 @@ FIELDS = [
     if getattr(field, "get_internal_type", lambda: "")() == "BooleanField"
 ]
 
+PAYMENT_PLAN_FIELDS = [
+    "deposit_type",
+    "deposit_percent",
+    "deposit_fixed_amount",
+    "deposit_minimum",
+    "balance_due_days",
+    "unpaid_balance_action",
+    "instalment_minimum",
+]
+
 
 def change_url():
     return reverse("admin:core_sitesettings_change", args=[site_settings.get().pk])
@@ -24,6 +34,8 @@ def form_data(**overrides):
     row = site_settings.get()
     data = {name: "on" for name in FIELDS if getattr(row, name)}
     data["founder_name"] = row.founder_name
+    for name in PAYMENT_PLAN_FIELDS:
+        data[name] = str(getattr(row, name))
     data.update(
         {
             "images-TOTAL_FORMS": "0",
@@ -33,7 +45,9 @@ def form_data(**overrides):
         }
     )
     for name, value in overrides.items():
-        if value:
+        if name in PAYMENT_PLAN_FIELDS:
+            data[name] = str(value)
+        elif value:
             data[name] = "on"
         else:
             data.pop(name, None)

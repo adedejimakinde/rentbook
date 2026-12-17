@@ -83,6 +83,11 @@ def document_context(invoice):
     refund = dict(data["refund"]) if data.get("refund") else None
     if refund:
         refund["refunded_at"] = _parse_datetime(refund["refunded_at"])
+    history = [
+        {**row, "received_at": _parse_datetime(row["received_at"])}
+        for row in data.get("payment_history", [])
+    ]
+    due_date = data.get("balance_due_date")
     booking = dict(data["booking"])
     booking["hold_expires_at"] = _parse_datetime(booking.get("hold_expires_at"))
     return {
@@ -96,6 +101,8 @@ def document_context(invoice):
         "booking": booking,
         "payment": payment,
         "refund": refund,
+        "history": history,
+        "balance_due_date": date.fromisoformat(due_date) if due_date else None,
         "logo": logo_data_uri(),
         "font_regular": _font_url(FONT),
         "font_bold": _font_url(FONT_BOLD),

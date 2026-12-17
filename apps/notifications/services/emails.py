@@ -88,7 +88,11 @@ def _customer(kind, key, booking, subject, **context):
         booking=booking,
         to=[booking.email],
         subject=f"{subject}: Booking #{booking.pk}",
-        context={**booking_context(booking), **context},
+        context={
+            **booking_context(booking),
+            "my_bookings_url": messages.my_bookings_url(),
+            **context,
+        },
     )
 
 
@@ -263,6 +267,40 @@ def build_owner_payment(receipt_id):
     )
 
 
+def _booking_request(request_id):
+    from apps.bookings.models import BookingRequest
+
+    return BookingRequest.objects.select_related("booking").get(pk=request_id)
+
+
+def build_owner_customer_request(request_id):
+    request = _booking_request(request_id)
+    booking = request.booking
+    return _owner(
+        "owner_customer_request",
+        f"owner-request:{request.pk}",
+        booking,
+        f"{request.get_kind_display()} request on booking #{booking.pk} ({booking.customer_name})",
+        request=request,
+        dashboard_url=_absolute(reverse("admin:index")),
+    )
+
+
+def build_customer_request_reply(request_id):
+    request = _booking_request(request_id)
+    booking = request.booking
+    email = _customer(
+        "customer_request_reply",
+        f"request-reply:{request.pk}",
+        booking,
+        f"Your {request.get_kind_display().lower()} request was "
+        f"{request.get_status_display().lower()}",
+        request=request,
+    )
+    email.context["balance_url"] = ""
+    return email
+
+
 def _reminder_booking(kind, booking_id):
     """The booking a reminder is for, or None when the reminder no longer applies."""
     booking = Booking.objects.get(pk=booking_id)
@@ -361,6 +399,8 @@ BUILDERS = {
     "ach_processing": build_ach_processing,
     "owner_new_booking": build_owner_new_booking,
     "owner_payment": build_owner_payment,
+    "owner_customer_request": build_owner_customer_request,
+    "customer_request_reply": build_customer_request_reply,
 }
 
 

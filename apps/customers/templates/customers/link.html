@@ -1,0 +1,15 @@
+{% extends "base.html" %}
+{% block head_extra %}<meta name="robots" content="noindex"><meta name="referrer" content="no-referrer">{% endblock %}
+{% block body_class %} !bg-surface-soft{% endblock %}
+{% block whatsapp_fab %}{% endblock %}
+{% block content %}
+<div class="wrap-narrow page">
+  <p class="eyebrow">My bookings</p>
+  <h1 class="t-h1 mt-1">Continue to My bookings</h1>
+  <form method="post" action="{% url 'customers:link' token %}" class="card mt-4 space-y-3 p-3 sm:p-5">
+    {% csrf_token %}
+    <p class="text-[14px] sm:text-body">Tap the button to sign in on this device. You stay signed in for 7 days.</p>
+    <button type="submit" class="btn btn-primary btn-lg btn-block">Continue to My bookings</button>
+  </form>
+</div>
+{% endblock %}

@@ -64,7 +64,7 @@
       {% else %}<p class="pb-4 pt-2 text-ink-muted">Nothing scheduled today.</p>{% endif %}
     </section>
 
-    {% include "dashboard/_needs_attention.html" with attention=data.attention %}
+    {% include "dashboard/_needs_attention.html" with attention=data.attention customer_requests=data.customer_requests %}
 
     {% if data.expiring_holds %}
     <section class="staff-card" aria-labelledby="holds-heading">

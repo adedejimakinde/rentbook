@@ -1,0 +1,13 @@
+{% load core_tags %}{% with booking=card.booking %}<li>
+  <a href="{% url 'customers:detail' booking.pk %}" class="card flex items-start gap-3 p-3 sm:p-4">
+    <span class="date-tile" aria-hidden="true"><span class="text-caption leading-none text-brand uppercase">{{ booking.event_date|date:"M" }}</span><span class="text-[16px] leading-5">{{ booking.event_date|date:"j" }}</span></span>
+    <span class="min-w-0 flex-1 space-y-1 text-[14px] [overflow-wrap:anywhere]">
+      <span class="flex flex-wrap items-center gap-x-2 gap-y-1"><span class="font-bold">Booking #{{ booking.pk }}</span><span class="badge {{ card.tone }}">{{ card.status }}</span></span>
+      <span class="block font-bold">{{ booking.event_date|date:"l, M j, Y" }}</span>
+      <span class="block text-ink-muted">{% for line in card.lines|slice:":3" %}{{ line.quantity }} x {{ line.name }}{% if not forloop.last %}, {% endif %}{% endfor %}{% if card.lines|length > 3 %} and {{ card.lines|length|add:"-3" }} more{% endif %}</span>
+      <span class="block whitespace-pre-line text-ink-muted">{{ booking.delivery_address }}</span>
+      {% if booking.delivery_time or booking.pickup_time %}<span class="block text-ink-muted">{% if booking.delivery_time %}Delivery {{ booking.delivery_time|time:"g:i A" }}{% endif %}{% if booking.delivery_time and booking.pickup_time %} · {% endif %}{% if booking.pickup_time %}Pickup {% if booking.pickup_date and booking.pickup_date != booking.event_date %}{{ booking.pickup_date|date:"M j" }}, {% endif %}{{ booking.pickup_time|time:"g:i A" }}{% endif %}</span>{% endif %}
+    </span>
+    <span class="row-chevron self-center" aria-hidden="true">{% icon "chevron-right" 18 %}</span>
+  </a>
+</li>{% endwith %}

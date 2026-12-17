@@ -76,6 +76,24 @@ class SiteSettingsAdmin(ModelAdmin):
         ("Status", {"fields": ["availability", "change_history"]}),
         ("Booking", {"fields": ["online_booking_enabled", "allow_deposit"]}),
         (
+            "Payment plan",
+            {
+                "description": (
+                    "Applies to new bookings. Existing bookings keep the terms they were booked on."
+                ),
+                "fields": [
+                    "deposit_type",
+                    "deposit_percent",
+                    "deposit_fixed_amount",
+                    "deposit_minimum",
+                    "balance_due_days",
+                    "unpaid_balance_action",
+                    "flexible_instalments",
+                    "instalment_minimum",
+                ],
+            },
+        ),
+        (
             "Payment methods",
             {
                 "fields": [
@@ -157,6 +175,17 @@ class SiteSettingsAdmin(ModelAdmin):
             '<ul class="grid list-none gap-1.5 p-0 m-0">{}</ul>',
             format_html_join("", "<li>{} by <strong>{}</strong>: {}</li>", items),
         )
+
+    def get_form(self, request, obj=None, change=False, **kwargs):
+        """Compare each field with the saved value, so only real changes are logged.
+
+        Fields with a callable default (the deposit percent and due days, seeded
+        from the environment) would otherwise be compared with a hidden copy.
+        """
+        form = super().get_form(request, obj, change=change, **kwargs)
+        for field in form.base_fields.values():
+            field.show_hidden_initial = False
+        return form
 
     def has_add_permission(self, request):
         return not SiteSettings.objects.exists()

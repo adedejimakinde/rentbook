@@ -300,3 +300,13 @@ def published_reviews(limit=12):
     from apps.core.models import Review
 
     return list(Review.objects.filter(is_published=True)[:limit])
+
+
+def client_ip(request):
+    """The visitor's IP: the trusted proxy's header (CLIENT_IP_HEADER), or the connection's."""
+    header = settings.CLIENT_IP_HEADER
+    if header:
+        value = request.headers.get(header, "").split(",")[0].strip()
+        if value:
+            return value
+    return request.META.get("REMOTE_ADDR", "")

@@ -14,7 +14,7 @@ from django.views.decorators.csrf import csrf_exempt
 from django.views.decorators.http import require_GET, require_http_methods, require_POST
 
 from apps.bookings.models import PaymentChoice, PaymentPlan
-from apps.bookings.services import booking_flow, links
+from apps.bookings.services import booking_flow, links, payment_terms
 from apps.bookings.services import cart as cart_service
 from apps.payments.models import Payment
 from apps.payments.services import ledger
@@ -137,37 +137,68 @@ def cancel(request, token):
     return redirect("bookings:step", step=booking_flow.REVIEW)
 
 
+def _balance_context(booking, token):
+    summary = payment_status.status_summary(booking)
+    instalments = payment_terms.instalments_enabled()
+    context = {
+        **summary,
+        "token": token,
+        "meta_title": "Pay your balance",
+        "due_by": booking.balance_due_by,
+        "instalments": instalments,
+    }
+    if instalments and summary["balance_due"] > 0:
+        context["smallest"] = payment_terms.smallest_instalment(summary["balance_due"])
+    return context
+
+
 @never_cache
 @require_http_methods(["GET", "POST"])
 def balance(request, token):
-    """Pay the balance on a booking by signed, expiring link (sent by email)."""
+    """Pay the balance on a booking by signed, expiring link (sent by email).
+
+    With flexible instalments switched on, the customer chooses how much to pay
+    (at least the minimum, at most the balance). The amount is checked again
+    under the booking lock when the checkout is created.
+    """
     booking, error = _booking_or_error(request, token, links.BALANCE)
     if error:
         return error
-    summary = payment_status.status_summary(booking)
-    context = {**summary, "token": token, "meta_title": "Pay your balance"}
+    context = _balance_context(booking, token)
     try:
         amount, caution = stripe_service.amount_due(booking, Payment.Kind.BALANCE)
     except ledger.PaymentError as problem:
         context["cannot_pay"] = str(problem)
         return render(request, "payments/balance.html", context)
     context.update({"amount": amount, "caution": caution, "to_pay": amount + caution})
-    if request.method == "POST":
-        success_token = links.make_token(booking, links.SUCCESS)
-        urls = {
-            "success_url": f"{settings.SITE_URL}"
-            f"{reverse('payments:success', args=[success_token])}"
-            "?session_id={CHECKOUT_SESSION_ID}",
-            "cancel_url": f"{settings.SITE_URL}{reverse('payments:balance', args=[token])}",
-        }
+    if request.method != "POST":
+        return render(request, "payments/balance.html", context)
+
+    requested = None
+    if context["instalments"]:
+        requested = request.POST.get("amount", "").strip().lstrip("$").replace(",", "") or None
+        context["requested"] = requested
         try:
-            session = stripe_service.create_checkout_session(booking, Payment.Kind.BALANCE, **urls)
+            stripe_service.amount_due(booking, Payment.Kind.BALANCE, requested)
         except ledger.PaymentError as problem:
-            context["cannot_pay"] = str(problem)
-            return render(request, "payments/balance.html", context, status=409)
-        except (stripe.StripeError, ImproperlyConfigured):
-            logger.exception("Could not start balance checkout for booking %s", booking.pk)
-            context["cannot_pay"] = "We could not start the payment. Please try again shortly."
-            return render(request, "payments/balance.html", context, status=502)
-        return HttpResponseRedirect(session["url"], status=303)
-    return render(request, "payments/balance.html", context)
+            context["amount_error"] = str(problem)
+            return render(request, "payments/balance.html", context, status=422)
+    success_token = links.make_token(booking, links.SUCCESS)
+    urls = {
+        "success_url": f"{settings.SITE_URL}"
+        f"{reverse('payments:success', args=[success_token])}"
+        "?session_id={CHECKOUT_SESSION_ID}",
+        "cancel_url": f"{settings.SITE_URL}{reverse('payments:balance', args=[token])}",
+    }
+    try:
+        session = stripe_service.create_checkout_session(
+            booking, Payment.Kind.BALANCE, requested=requested, **urls
+        )
+    except ledger.PaymentError as problem:
+        context["cannot_pay"] = str(problem)
+        return render(request, "payments/balance.html", context, status=409)
+    except (stripe.StripeError, ImproperlyConfigured):
+        logger.exception("Could not start balance checkout for booking %s", booking.pk)
+        context["cannot_pay"] = "We could not start the payment. Please try again shortly."
+        return render(request, "payments/balance.html", context, status=502)
+    return HttpResponseRedirect(session["url"], status=303)

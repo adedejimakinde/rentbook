@@ -1,0 +1,13 @@
+{% load core_tags %}<div id="request-{{ kind }}">
+  {% if sent %}
+  <p role="status" class="alert alert-success">Thanks. We have your {{ sent.get_kind_display|lower }} request and will reply by email{% if booking.sms_consent %} and text{% endif %}. Nothing changes until we do.</p>
+  {% elif blocked %}
+  <p class="text-[14px] text-ink-muted">{{ blocked }}</p>
+  {% else %}
+  <form method="post" action="{% url 'customers:request' booking.pk kind %}" hx-post="{% url 'customers:request' booking.pk kind %}" hx-target="#request-{{ kind }}" hx-swap="outerHTML" class="space-y-3" novalidate>
+    {% csrf_token %}
+    {% include "bookings/_form_field.html" with field=form.message %}
+    <button type="submit" class="btn {% if kind == 'cancel' %}btn-secondary{% else %}btn-primary{% endif %} btn-block sm:w-auto">{% if kind == 'cancel' %}Send cancellation request{% else %}Send change request{% endif %}</button>
+  </form>
+  {% endif %}
+</div>

@@ -244,10 +244,13 @@ class ReviewForm(forms.Form):
         widget=forms.RadioSelect(attrs={"class": CHOICE_INPUT}),
     )
 
-    def __init__(self, *args, **kwargs):
-        """Offer only the plans and payment methods the owner has switched on."""
+    def __init__(self, *args, full_only=False, **kwargs):
+        """Offer only the plans and payment methods the owner has switched on.
+
+        full_only: the event is inside the balance due window, so no deposit.
+        """
         super().__init__(*args, **kwargs)
-        if not site_settings.deposit_allowed():
+        if full_only or not site_settings.deposit_allowed():
             self.fields["plan"].choices = [(PaymentPlan.FULL, PaymentPlan.FULL.label)]
             self.fields["plan"].initial = PaymentPlan.FULL
         active = site_settings.active_payment_choices()

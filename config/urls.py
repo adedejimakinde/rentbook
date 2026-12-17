@@ -22,6 +22,7 @@ urlpatterns = [
     path("sitemap.xml", sitemap, {"sitemaps": SITEMAPS}, name="sitemap"),
     path("payments/", include("apps.payments.urls")),
     path("notifications/", include("apps.notifications.urls")),
+    path("my-bookings/", include("apps.customers.urls")),
     path("", include("apps.invoices.urls")),
     path("", include("apps.bookings.urls")),
     path("", include("apps.catalogue.urls")),
