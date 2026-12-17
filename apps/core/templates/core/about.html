@@ -6,7 +6,7 @@
   <div class="max-w-[720px]">
     <p class="eyebrow">About us</p>
     <h1 class="t-h1 mt-1 text-balance [overflow-wrap:anywhere]">A founder's dream. A passion for bringing people together.</h1>
-    <p class="mt-3 text-body-lg text-ink-muted">Everything you need for your celebration, at first glance, all in one place.</p>
+    <p class="mt-2 text-ink-muted sm:mt-3 sm:text-body-lg">Everything you need for your celebration, at first glance, all in one place.</p>
   </div>
 
   <section class="section grid grid-cols-1 items-start gap-6 md:grid-cols-[minmax(0,280px)_minmax(0,1fr)] md:gap-10" aria-labelledby="founder-heading">
@@ -26,8 +26,8 @@
   </section>
 
   <section class="section grid grid-cols-1 gap-3 md:grid-cols-2" aria-label="Mission and vision">
-    <div class="card p-5"><span class="tile">{% icon "sparkle" 20 %}</span><h2 class="t-h3 mt-3">Our mission</h2><p class="mt-1 text-ink-muted">To bring people together through quality, affordable, and stylish event rentals while making every celebration enjoyable and stress-free.</p></div>
-    <div class="card p-5"><span class="tile">{% icon "star" 20 %}</span><h2 class="t-h3 mt-3">Our vision</h2><p class="mt-1 text-ink-muted">To become a leading one-stop event rental destination in the Dallas-Fort Worth area and beyond, recognized for quality, creativity, reliability, and exceptional service.</p></div>
+    <div class="card p-3 sm:p-5"><span class="tile">{% icon "sparkle" 20 %}</span><h2 class="t-h3 mt-3">Our mission</h2><p class="mt-1 text-ink-muted">To bring people together through quality, affordable, and stylish event rentals while making every celebration enjoyable and stress-free.</p></div>
+    <div class="card p-3 sm:p-5"><span class="tile">{% icon "star" 20 %}</span><h2 class="t-h3 mt-3">Our vision</h2><p class="mt-1 text-ink-muted">To become a leading one-stop event rental destination in the Dallas-Fort Worth area and beyond, recognized for quality, creativity, reliability, and exceptional service.</p></div>
   </section>
 
   <section class="section max-w-[720px]" aria-labelledby="offer-heading">
@@ -51,13 +51,13 @@
   {% endif %}
 
   <section class="section" aria-labelledby="closing-heading">
-    <div class="relative flex flex-col gap-3 overflow-hidden rounded-lg bg-brand-deep px-6 py-7 text-white md:px-10 md:py-10">
-      <span class="blob -bottom-16 -right-16 h-44 w-44 bg-brand" aria-hidden="true"></span>
+    <div class="relative flex flex-col gap-2 overflow-hidden rounded-md bg-surface-tint px-4 py-5 text-ink sm:gap-3 sm:rounded-lg sm:bg-brand-deep sm:px-6 sm:py-7 sm:text-white md:px-10 md:py-10">
+      <span class="blob -bottom-16 -right-16 hidden h-44 w-44 bg-brand sm:block" aria-hidden="true"></span>
       <h2 id="closing-heading" class="t-h2 relative max-w-[24ch]">Everything you need. At first glance. All in one place.</h2>
-      <p class="relative text-surface-tint">Bringing people together, one celebration at a time.</p>
-      <div class="relative mt-2 flex flex-wrap gap-3">
-        <a href="{% url 'catalogue:list' %}" class="btn btn-white btn-lg">Shop rentals</a>
-        <a href="{% url 'core:contact' %}" class="btn btn-ghost btn-lg text-white">Contact us</a>
+      <p class="relative text-ink-muted sm:text-surface-tint">Bringing people together, one celebration at a time.</p>
+      <div class="relative mt-1 flex flex-wrap gap-2 sm:mt-2 sm:gap-3">
+        <a href="{% url 'catalogue:list' %}" class="btn btn-brand btn-lg sm:bg-white sm:text-brand-deep">Shop rentals</a>
+        <a href="{% url 'core:contact' %}" class="btn btn-ghost btn-lg sm:text-white">Contact us</a>
       </div>
     </div>
   </section>

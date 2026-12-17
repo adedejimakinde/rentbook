@@ -1,6 +1,6 @@
 """Dashboard cards: each shows the right bookings, and "today" follows the business time zone."""
 
-from datetime import UTC, datetime, timedelta
+from datetime import UTC, date, datetime, timedelta
 from decimal import Decimal
 
 import pytest
@@ -67,7 +67,10 @@ def test_caution_held_is_collected_less_released(today):
     assert overview.build(noon(today)).caution_held == D("100.00")
 
 
-def test_bookings_this_week_counts_monday_to_sunday_and_skips_dead_ones(today):
+def test_bookings_this_week_counts_monday_to_sunday_and_skips_dead_ones():
+    # A fixed Wednesday at noon: the expired hold is judged against this moment, not the clock.
+    today = date(2027, 6, 9)
+    now = noon(today)
     week_start = today - timedelta(days=today.weekday())
     make_booking(S.PAID, week_start)
     make_booking(S.DEPOSIT_PAID, week_start + timedelta(days=6))
@@ -75,10 +78,8 @@ def test_bookings_this_week_counts_monday_to_sunday_and_skips_dead_ones(today):
     make_booking(S.PAID, week_start + timedelta(days=7))
     make_booking(S.PAID, week_start - timedelta(days=1))
     make_booking(S.CANCELLED, week_start + timedelta(days=1))
-    make_booking(
-        S.HELD, week_start + timedelta(days=1), hold_expires_at=timezone.now() - timedelta(hours=1)
-    )
-    assert overview.build(noon(today)).week_count == 3
+    make_booking(S.HELD, week_start + timedelta(days=1), hold_expires_at=now - timedelta(hours=1))
+    assert overview.build(now).week_count == 3
 
 
 def test_todays_jobs_have_time_kind_customer_city_and_tags(today):
