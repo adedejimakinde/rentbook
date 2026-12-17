@@ -1,6 +1,6 @@
 # Atglace
 
-The design system for Atglace Events & Rentals LLC, a party and event rental company serving the Dallas-Fort Worth area. Tagline: "Rent. Celebrate. Make memories." Positioning: "Your one-stop shop for event rentals."
+The design system for Atglace Event Rental LLC, a party and event rental company serving the Dallas-Fort Worth area. Tagline: "Rent. Celebrate. Make memories." Positioning: "Your one-stop shop for event rentals."
 
 ## Voice
 

@@ -1,6 +1,6 @@
 # Rentbook
 
-Booking, payment and invoicing platform for Atglace Events & Rentals LLC (DFW area).
+Booking, payment and invoicing platform for Atglace Event Rental LLC (DFW area).
 Stack: Django 5.2, HTMX, Alpine.js, Tailwind (django-tailwind-cli), django-unfold admin,
 PostgreSQL 16, Celery + Redis. See `CLAUDE.md` for project rules.
 

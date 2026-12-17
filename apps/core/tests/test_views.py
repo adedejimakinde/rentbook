@@ -10,7 +10,7 @@ def test_home_page_renders_brand_and_contact(client):
     html = response.content.decode()
 
     assert response.status_code == 200
-    assert "Atglace Events &amp; Rentals LLC" in html
+    assert "Atglace Event Rental LLC" in html
     assert "Your one-stop shop for event rentals" in html
     assert "https://wa.me/14693474687" in html
     assert "tel:+14693474687" in html
@@ -34,7 +34,7 @@ def test_manifest_lists_icons(client):
 @pytest.mark.django_db
 def test_base_has_logo_icons_and_default_og_image(client):
     html = client.get(reverse("core:home")).content.decode()
-    assert 'alt="Atglace Events &amp; Rentals LLC"' in html
+    assert 'alt="Atglace Event Rental LLC"' in html
     assert "atglace-logo-header-90.webp 1x" in html and "atglace-logo-header-180.webp 2x" in html
     assert "atglace-logo-header-white-120.webp" in html
     assert "apple-touch-icon.png" in html
