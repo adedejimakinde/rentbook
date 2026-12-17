@@ -44,7 +44,7 @@
   --color-warning-tint: #fff1de;
   --color-danger: #b0154f;
   --color-danger-tint: #fce8f1;
-  --color-whatsapp: #128c4a;
+  --color-whatsapp: #107f43;
 
   --font-sans: "Montserrat", system-ui, -apple-system, "Segoe UI", sans-serif;
 
@@ -459,7 +459,7 @@
     gap: 4px;
     padding: 3px 9px;
     border-radius: var(--radius-pill);
-    font-size: 11px;
+    font-size: 12px;
     line-height: 1.4;
     font-weight: 700;
     background: var(--color-surface-tint);
@@ -646,7 +646,7 @@
   }
 
   .product-per {
-    font-size: 11px;
+    font-size: 12px;
     font-weight: 700;
     letter-spacing: 0;
     color: var(--color-ink-muted);
@@ -686,7 +686,7 @@
   }
 
   .label-caps {
-    font-size: 11px;
+    font-size: 12px;
     letter-spacing: 0.06em;
     text-transform: uppercase;
     color: var(--color-ink-muted);
@@ -733,6 +733,11 @@
     background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' viewBox='0 0 24 24' fill='none' stroke='%236A0DAD' stroke-width='2.5' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M6 9l6 6 6-6'/%3E%3C/svg%3E");
     background-repeat: no-repeat;
     background-position: right 12px center;
+  }
+
+  .input::placeholder {
+    color: var(--color-ink-muted);
+    opacity: 1;
   }
 
   .input:focus {
@@ -1042,7 +1047,7 @@
     cursor: default;
   }
 
-  /* Product grid: 1 column under 340px, 2 on phones, 3 on tablets, 4 on desktop. */
+  /* Product grid: 1 column under 360px, 2 on phones, 3 on tablets, 4 on desktop. */
   .grid-products {
     display: grid;
     grid-template-columns: minmax(0, 1fr);
@@ -1052,7 +1057,7 @@
     margin: 0;
   }
 
-  @media (min-width: 340px) {
+  @media (min-width: 360px) {
     .grid-products {
       grid-template-columns: repeat(2, minmax(0, 1fr));
     }
@@ -1256,8 +1261,8 @@
     overflow: hidden;
     border-radius: var(--radius-lg);
     background: var(--color-brand);
-    height: min(45svh, 300px);
-    min-height: 180px;
+    height: min(40svh, 280px);
+    min-height: 168px;
   }
 
   @media (min-width: 768px) {
@@ -1569,7 +1574,7 @@
 
   .tl-time {
     flex: none;
-    width: 64px;
+    width: 74px;
     padding-top: 12px;
     font-size: 13px;
     font-weight: 700;
@@ -1621,9 +1626,9 @@
 
   .kind-label {
     display: block;
-    font-size: 10px;
+    font-size: 12px;
     font-weight: 700;
-    letter-spacing: 0.6px;
+    letter-spacing: 0.02em;
     text-transform: uppercase;
   }
 
@@ -1665,7 +1670,7 @@
     align-items: center;
     gap: 2px;
     min-height: 52px;
-    font-size: 11px;
+    font-size: 12px;
     font-weight: 700;
     color: var(--color-ink-muted);
   }
@@ -1730,7 +1735,7 @@
   .cal-head {
     padding: 4px 0;
     text-align: center;
-    font-size: 11px;
+    font-size: 12px;
     font-weight: 700;
     color: var(--color-ink-muted);
   }
@@ -1808,7 +1813,7 @@
 
   .fact-label {
     display: block;
-    font-size: 11px;
+    font-size: 12px;
     font-weight: 700;
     letter-spacing: 0.4px;
     text-transform: uppercase;
@@ -1887,7 +1892,7 @@
       overflow: hidden;
       padding: 2px 6px;
       border-radius: 999px;
-      font-size: 11px;
+      font-size: 12px;
       font-weight: 700;
       text-overflow: ellipsis;
       white-space: nowrap;
@@ -1965,7 +1970,7 @@
   }
 
   .bk-date-month {
-    font-size: 10px;
+    font-size: 12px;
     line-height: 1;
     text-transform: uppercase;
     color: var(--color-brand);
@@ -2062,7 +2067,7 @@
 
   .bk-money-label,
   .bk-money-small {
-    font-size: 11px;
+    font-size: 12px;
     font-weight: 500;
     color: var(--color-ink-muted);
   }
@@ -2085,6 +2090,302 @@
   @media (max-width: 1023px) {
     body:has(.tabbar) #content {
       padding-bottom: 88px;
+    }
+  }
+}
+
+/* Compact phone scale (under 640px): small bold headings, tighter cards, bars and spacing.
+   Tablet and desktop keep the values above. Values come from docs/design/tokens.json. */
+@layer components {
+  @media (max-width: 639.98px) {
+    :root {
+      --section-gap: 32px;
+      --header-h: 56px;
+    }
+
+    body {
+      font-size: clamp(14px, 1.25vw + 10px, 15px);
+    }
+
+    .page {
+      padding-top: 16px;
+    }
+
+    /* Type: page and hero 24-28px, sections 20-22px, card titles and prices 14-15px. */
+    .t-display {
+      font-size: clamp(24px, 4.5vw + 10px, 28px);
+      line-height: 1.15;
+    }
+
+    .t-h1 {
+      font-size: clamp(24px, 4.5vw + 8px, 28px);
+      line-height: 1.2;
+    }
+
+    .t-h2 {
+      font-size: clamp(20px, 1.8vw + 14.2px, 22px);
+      line-height: 1.25;
+    }
+
+    .t-h3 {
+      font-size: 16px;
+      line-height: 1.35;
+    }
+
+    .eyebrow {
+      letter-spacing: 0.14em;
+    }
+
+    .price {
+      font-size: 16px;
+      line-height: 22px;
+    }
+
+    /* Buttons and chips: 44px tall, 14-15px labels; chips draw at 40px with a 48px hit area. */
+    .btn {
+      padding: 0 18px;
+      font-size: 14px;
+    }
+
+    .btn-lg {
+      min-height: 44px;
+      font-size: 15px;
+    }
+
+    .chip {
+      min-height: 40px;
+      padding: 0 14px;
+    }
+
+    .badge {
+      padding: 2px 8px;
+    }
+
+    /* Fields: 44px tall, text stays 16px so iPhones do not zoom. */
+    .input {
+      min-height: 44px;
+    }
+
+    .choice {
+      min-height: 44px;
+    }
+
+    /* Cards: 12px padding, small titles and prices. */
+    .panel {
+      padding: 12px;
+    }
+
+    .product-body {
+      gap: 2px;
+      padding: 10px 12px 12px;
+    }
+
+    .product-name {
+      font-size: clamp(14px, 1.25vw + 10px, 15px);
+      line-height: 1.3;
+    }
+
+    .product-price {
+      font-size: clamp(14px, 1.25vw + 10px, 15px);
+      line-height: 20px;
+    }
+
+    .product-add {
+      width: 28px;
+      height: 28px;
+    }
+
+    .product-add::before {
+      width: 16px;
+      height: 16px;
+    }
+
+    .grid-products {
+      gap: 12px 10px;
+    }
+
+    /* Rows and accordions */
+    .row {
+      min-height: 52px;
+      padding: 8px 0;
+    }
+
+    .acc > summary {
+      min-height: 48px;
+      font-size: 15px;
+    }
+
+    .acc-body {
+      padding-bottom: 12px;
+    }
+
+    .tile {
+      width: 36px;
+      height: 36px;
+    }
+
+    /* Shelves: about 1.6 to 2 product cards and 2.3 category tiles per screen. */
+    .shelf {
+      gap: 10px;
+      padding-bottom: 6px;
+    }
+
+    .shelf-progress {
+      margin-top: 4px;
+    }
+
+    /* Header: 56px including its gold rule. */
+    .site-header {
+      border-bottom-width: 2px;
+    }
+
+    .site-header > .wrap {
+      min-height: 54px;
+      gap: 4px;
+    }
+
+    .menu-link {
+      min-height: 44px;
+      font-size: 15px;
+    }
+
+    /* Footer: smaller text, tighter link grid. */
+    .foot-link {
+      font-size: 13px;
+    }
+
+    /* Hero */
+    .step-num {
+      width: 34px;
+      font-size: 32px;
+    }
+
+    /* Sticky bars: 8px + 44px button + 8px, growing only by the part of the iPhone home-bar
+       inset beyond 8px. */
+    .sticky-bar {
+      padding: 8px var(--gutter) max(8px, env(safe-area-inset-bottom));
+    }
+
+    .sticky-bar-inner {
+      gap: 10px;
+    }
+
+    body:has(.sticky-bar) {
+      --sticky-h: calc(52px + max(8px, env(safe-area-inset-bottom)));
+    }
+
+    .sticky-pill {
+      bottom: max(8px, env(safe-area-inset-bottom));
+      min-height: 52px;
+      padding: 4px 4px 4px 16px;
+      gap: 10px;
+    }
+
+    body:has(.sticky-pill) {
+      --sticky-h: calc(60px + max(8px, env(safe-area-inset-bottom)));
+    }
+
+    .fab-wa {
+      width: 52px;
+      height: 52px;
+      bottom: calc(12px + env(safe-area-inset-bottom) + var(--sticky-h));
+    }
+
+    .date-tile {
+      width: 42px;
+      height: 44px;
+    }
+
+    .alert {
+      padding: 10px 12px;
+      font-size: 13px;
+    }
+
+    /* Owner dashboard: same compact scale, figures still 20-22px. */
+    .staff-hero {
+      padding: 10px var(--gutter) 64px;
+    }
+
+    .staff-hero-plain {
+      padding: 10px var(--gutter) 14px;
+    }
+
+    .stat-grid {
+      gap: 8px;
+      margin-top: -52px;
+    }
+
+    .stat-card {
+      gap: 8px;
+      padding: 12px;
+    }
+
+    .stat-tile {
+      width: 30px;
+      height: 30px;
+      border-radius: 10px;
+    }
+
+    .stat-value {
+      font-size: clamp(20px, 1.8vw + 14.2px, 22px);
+    }
+
+    .staff-card {
+      padding: 12px 12px 4px;
+    }
+
+    .stop-card {
+      padding: 12px;
+    }
+
+    .tl-row {
+      min-height: 56px;
+    }
+
+    .tl-time {
+      padding-top: 10px;
+    }
+
+    .tl-body {
+      padding: 8px 0 10px;
+    }
+
+    .staff-row,
+    .switch-row {
+      min-height: 52px;
+      padding: 6px 0;
+    }
+
+    .staff-main {
+      padding-bottom: calc(72px + env(safe-area-inset-bottom));
+    }
+
+    .tabbar {
+      padding: 4px 2px max(4px, env(safe-area-inset-bottom));
+    }
+
+    .tab {
+      min-height: 48px;
+      gap: 0;
+      letter-spacing: -0.01em;
+    }
+
+    .tab-icon {
+      width: 48px;
+      height: 28px;
+    }
+
+    .bk-card-link {
+      min-height: 56px;
+      padding: 10px 12px;
+    }
+
+    .bk-title {
+      font-size: 14px;
+    }
+
+    .bk-balance {
+      font-size: 16px;
     }
   }
 }

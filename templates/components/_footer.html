@@ -1,13 +1,13 @@
 {% load static core_tags %}<footer class="site-footer">
-  <div class="wrap grid grid-cols-1 gap-8 py-10 md:grid-cols-[1.2fr_1fr_1fr] lg:py-12">
+  <div class="wrap grid grid-cols-1 gap-5 py-7 sm:gap-8 sm:py-10 md:grid-cols-[1.2fr_1fr_1fr] lg:py-12">
     <div class="space-y-2">
-      <img src="{% static 'brand/atglace-logo-header-white-120.webp' %}" srcset="{% static 'brand/atglace-logo-header-white-120.webp' %} 1x, {% static 'brand/atglace-logo-header-white-240.webp' %} 2x" width="120" height="64" alt="Atglace Events &amp; Rentals LLC" loading="lazy" decoding="async" class="h-16 w-auto">
-      <p class="font-bold">Rent. Celebrate. Make memories.</p>
-      <p class="foot-muted text-sm">{{ business_tagline }}.</p>
-      <p class="foot-muted pt-2 text-sm">Serving the Dallas-Fort Worth area: {{ service_cities|join:", " }}.</p>
+      <img src="{% static 'brand/atglace-logo-header-white-120.webp' %}" srcset="{% static 'brand/atglace-logo-header-white-120.webp' %} 1x, {% static 'brand/atglace-logo-header-white-240.webp' %} 2x" width="120" height="64" alt="Atglace Events &amp; Rentals LLC" loading="lazy" decoding="async" class="h-12 w-auto sm:h-16">
+      <p class="text-[14px] font-bold sm:text-body">Rent. Celebrate. Make memories.</p>
+      <p class="foot-muted text-[13px] sm:text-sm">{{ business_tagline }}.</p>
+      <p class="foot-muted pt-1 text-[13px] sm:pt-2 sm:text-sm">Serving the Dallas-Fort Worth area: {{ service_cities|join:", " }}.</p>
     </div>
     <nav aria-label="Footer">
-      <ul class="grid grid-cols-2 gap-x-4">
+      <ul class="grid grid-cols-2 gap-x-4 min-[360px]:max-md:grid-cols-3 min-[360px]:max-md:gap-x-3">
         <li><a href="{% url 'catalogue:list' %}" class="foot-link">Rentals</a></li>
         {% if show_packages %}<li><a href="{% url 'catalogue:packages' %}" class="foot-link">Packages</a></li>{% endif %}
         <li><a href="{% url 'core:about' %}" class="foot-link">About us</a></li>

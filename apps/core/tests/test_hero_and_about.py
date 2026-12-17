@@ -94,7 +94,7 @@ def test_a_photo_on_a_later_tab_is_never_preloaded(client):
     assert 'loading="lazy"' in hero_panels(html)
 
 
-def test_the_hero_stays_within_45_percent_of_the_visible_screen_on_phones():
+def test_the_hero_stays_within_40_percent_of_the_visible_screen_on_phones():
     """Small viewport units (svh), so the hero never hides behind Safari's toolbars."""
     from pathlib import Path
 
@@ -102,7 +102,7 @@ def test_the_hero_stays_within_45_percent_of_the_visible_screen_on_phones():
 
     css = (Path(settings.BASE_DIR) / "assets/css/source.css").read_text()
     block = css[css.index(".hero-media {") : css.index("}", css.index(".hero-media {"))]
-    assert "height: min(45svh, 300px);" in block
+    assert "height: min(40svh, 280px);" in block
 
 
 def test_category_tiles_use_the_category_image(client):
@@ -114,9 +114,9 @@ def test_category_tiles_use_the_category_image(client):
 
     html = client.get("/").content.decode()
     shelf = html[html.index('id="categories-heading"') :]
-    seating_tile = shelf[: shelf.index("Seating</a>")]
+    seating_tile = shelf[: shelf.index("Seating</span></a>")]
     assert "<picture>" in seating_tile[seating_tile.rindex('class="lift') :]
-    tents_tile = shelf[shelf.index("Seating</a>") : shelf.index("Tents</a>")]
+    tents_tile = shelf[shelf.index("Seating</span></a>") : shelf.index("Tents</span></a>")]
     assert "<picture>" not in tents_tile
 
 

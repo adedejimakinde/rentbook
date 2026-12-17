@@ -4,8 +4,8 @@
   {% if quantity %}<input type="hidden" name="quantity" value="{{ quantity }}">
   {% else %}{% with qty_id="add-qty-"|add:kind|add:"-"|add:id_text %}<div class="max-w-[180px]"><label for="{{ qty_id }}" class="label label-caps">Quantity</label>
   {% include "components/_stepper.html" with id=qty_id value=1 %}</div>{% endwith %}{% endif %}
-  {% if result_outside %}<button type="submit" class="btn btn-secondary min-h-[52px] px-3.5" aria-label="Add {% if quantity > 1 %}{{ quantity }} {% endif %}to cart">{% icon "cart" 20 %}<span class="hidden min-[440px]:inline" aria-hidden="true">Add to cart</span></button>
-  <button type="submit" name="next" value="checkout" hx-post="{% url 'bookings:cart_add' %}" hx-vals='{"next": "checkout"}' class="btn btn-primary btn-lg min-h-[52px] whitespace-nowrap px-5">Check out</button>
+  {% if result_outside %}<button type="submit" class="btn btn-secondary px-3.5 sm:min-h-[52px]" aria-label="Add {% if quantity > 1 %}{{ quantity }} {% endif %}to cart">{% icon "cart" 20 %}<span class="hidden min-[440px]:inline" aria-hidden="true">Add to cart</span></button>
+  <button type="submit" name="next" value="checkout" hx-post="{% url 'bookings:cart_add' %}" hx-vals='{"next": "checkout"}' class="btn btn-primary btn-lg whitespace-nowrap px-5 sm:min-h-[52px]">Check out</button>
   {% else %}<button type="submit" class="btn btn-primary btn-lg btn-block sm:w-auto">Add {% if quantity and quantity > 1 %}{{ quantity }} {% endif %}to cart</button>
   <div id="add-result-{{ kind }}-{{ id }}" aria-live="polite"></div>{% endif %}
 </form>{% endwith %}
