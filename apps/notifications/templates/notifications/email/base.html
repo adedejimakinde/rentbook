@@ -36,6 +36,7 @@
     <p style="margin:0 0 16px;font-size:14px;">Balance due: <strong>{{ balance_due|usd }}</strong>. Pay by card or bank account: <a href="{{ balance_url }}" style="color:#6a0dad;word-break:break-all;">{{ balance_url }}</a></p>
     {% endif %}
     <p style="margin:16px 0 0;"><a href="{{ status_url }}" style="color:#6a0dad;font-weight:bold;">View your booking</a> to see its status and download your documents.</p>
+    {% if my_bookings_url %}<p style="margin:8px 0 0;font-size:14px;">All your bookings, payments and documents in one place: <a href="{{ my_bookings_url }}" style="color:#6a0dad;font-weight:bold;">My bookings</a></p>{% endif %}
   </td></tr>
   <tr><td class="pad" style="padding:16px 32px 24px;background-color:#241634;border-radius:0 0 8px 8px;font-family:Montserrat,Arial,Helvetica,sans-serif;font-size:14px;line-height:20px;color:#ffffff;">
     <strong>{{ business_name }}</strong><br>

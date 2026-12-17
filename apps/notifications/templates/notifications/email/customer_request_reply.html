@@ -1,0 +1,8 @@
+{% extends "notifications/email/base.html" %}
+{% block title %}Your {{ request.get_kind_display|lower }} request{% endblock %}
+{% block preheader %}We {{ request.get_status_display|lower }} your {{ request.get_kind_display|lower }} request.{% endblock %}
+{% block heading %}Your {{ request.get_kind_display|lower }} request was {{ request.get_status_display|lower }}{% endblock %}
+{% block body %}
+<p style="margin:0 0 8px;">Hi {{ booking.customer_name }}, thank you for your message about your event on {{ booking.event_date|date:"l, F j, Y" }}. Here is our reply:</p>
+<p style="margin:0 0 16px;padding:12px 16px;background-color:#f7f4fa;border-radius:8px;white-space:pre-line;">{{ request.reply }}</p>
+{% endblock %}

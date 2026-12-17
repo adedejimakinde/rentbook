@@ -7,7 +7,7 @@
 <div class="wrap-narrow page">
   <p class="eyebrow">Booking #{{ booking.pk }}</p>
   <h1 class="t-h1 mt-1">Pay your balance</h1>
-  <p class="mt-1 text-ink-muted">For your event on {{ booking.event_date|date:"l, M j, Y" }}.</p>
+  <p class="mt-1 text-ink-muted">For your event on {{ booking.event_date|date:"l, M j, Y" }}.{% if balance_due and due_by %} Due by {{ due_by|date:"M j" }}.{% endif %}</p>
   <section class="card mt-4 p-4 md:p-5" aria-label="Amounts">
     <dl class="space-y-2.5">
       <div class="sum-row"><dt>Rental total</dt><dd>${{ total|floatformat:"2g" }}</dd></div>
@@ -18,10 +18,23 @@
     {% if cannot_pay %}
     <p role="alert" class="alert alert-danger mt-4">{{ cannot_pay }}</p>
     {% else %}
+    {% if instalments %}
+    <form method="post" class="mt-5 space-y-3" novalidate>
+      {% csrf_token %}
+      <div>
+        <label for="pay-amount" class="label">Amount to pay now</label>
+        <div class="relative"><span class="pointer-events-none absolute inset-y-0 left-3.5 flex items-center font-bold text-ink-muted" aria-hidden="true">$</span><input id="pay-amount" name="amount" type="text" inputmode="decimal" autocomplete="off" required value="{% if requested %}{{ requested }}{% else %}{{ amount|floatformat:"2" }}{% endif %}" aria-describedby="pay-amount-help{% if amount_error %} pay-amount-error{% endif %}"{% if amount_error %} aria-invalid="true"{% endif %} class="input !pl-7"></div>
+        <p id="pay-amount-help" class="mt-1 text-small text-ink-muted">Pay any amount from ${{ smallest|floatformat:"2g" }} up to ${{ amount|floatformat:"2g" }}, as often as you like, until it is paid{% if due_by %} by {{ due_by|date:"M j" }}{% endif %}.{% if caution %} The refundable caution deposit is added to the payment that clears the balance.{% endif %}</p>
+        {% if amount_error %}<p id="pay-amount-error" role="alert" class="mt-1 text-small font-bold text-danger">{{ amount_error }}</p>{% endif %}
+      </div>
+      <button type="submit" class="btn btn-primary btn-lg btn-block">Pay by card or bank account</button>
+    </form>
+    {% else %}
     <form method="post" class="mt-5">
       {% csrf_token %}
       <button type="submit" class="btn btn-primary btn-lg btn-block">Pay ${{ to_pay|floatformat:"2g" }} by card or bank account</button>
     </form>
+    {% endif %}
     <p class="mt-3 flex items-center gap-1.5 text-caption text-ink-muted">{% icon "lock" 14 %}Secure checkout with Stripe</p>
     {% endif %}
   </section>

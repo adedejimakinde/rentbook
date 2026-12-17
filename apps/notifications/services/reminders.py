@@ -1,5 +1,9 @@
 """Scheduled reminders. run() is called every 15 minutes by Celery Beat.
 
+The first balance reminder goes out on the booking's balance due date (its
+copy of the owner's "balance due X days before" setting), the final one 2
+days before the event.
+
 Each reminder has a fixed key per booking, so running again (or twice at
 once) never sends one twice. Dates are in the business time zone. Reminders
 tied to a calendar day go out from 10 am on that day.
@@ -8,19 +12,16 @@ tied to a calendar day go out from 10 am on that day.
 import uuid
 from datetime import time, timedelta
 
-from django.conf import settings
+from django.db.models import Q
 from django.utils import timezone
 
 from apps.bookings.models import MANUAL_PAYMENT_CHOICES, Booking
+from apps.bookings.services import payment_terms
 from apps.core import site_settings
 from apps.notifications.services import dispatch, messages
 
 DAY_REMINDER_TIME = time(10, 0)
 PAYMENT_DEADLINE_HOURS = 4
-
-
-def _days_left(booking, today):
-    return (booking.event_date - today).days
 
 
 def _send(booking, kind, suffix="", now=None):
@@ -46,6 +47,21 @@ def payment_deadlines(now):
     return sent
 
 
+def _balance_window(today):
+    """Active bookings 3 or more days out whose balance due date has come."""
+    current_window_end = today + timedelta(days=payment_terms.due_days())
+    return (
+        Booking.objects.filter(
+            status__in=messages.ACTIVE_STATUSES, event_date__gte=today + timedelta(days=3)
+        )
+        .filter(
+            Q(balance_due_date__lte=today)
+            | Q(balance_due_date__isnull=True, event_date__lte=current_window_end)
+        )
+        .order_by("event_date", "pk")
+    )
+
+
 def _upcoming(today, *, first, last):
     """Active bookings with an event from first to last days after today."""
     return Booking.objects.filter(
@@ -62,9 +78,8 @@ def day_reminders(now):
         return 0
     today = local.date()
     sent = 0
-    first_days = max(settings.BALANCE_DUE_DAYS_BEFORE, 3)
     plan = [
-        ("balance_due", _upcoming(today, first=3, last=first_days)),
+        ("balance_due", _balance_window(today)),
         ("balance_due_final", _upcoming(today, first=2, last=2)),
         ("owner_balance_unpaid", _upcoming(today, first=1, last=1)),
         ("pre_event", _upcoming(today, first=1, last=1)),
@@ -78,18 +93,18 @@ def day_reminders(now):
     for kind, bookings in plan:
         if not site_settings.reminder_enabled(messages.REMINDER_SWITCHES[kind]):
             continue
-        if kind == "balance_due":
-            bookings = [
-                b for b in bookings if _days_left(b, today) <= settings.BALANCE_DUE_DAYS_BEFORE
-            ]
         for booking in bookings:
             sent += bool(_send(booking, kind, now=now))
     return sent
 
 
 def run(now=None):
-    """Queue every reminder that is due now. Returns how many were queued."""
+    """Queue every reminder that is due now, and flag overdue balances if the owner chose to.
+
+    Returns how many reminders were queued.
+    """
     now = now or timezone.now()
+    payment_terms.flag_overdue_balances(timezone.localdate(now))
     return payment_deadlines(now) + day_reminders(now)
 
 

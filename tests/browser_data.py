@@ -4,6 +4,8 @@ The Chromium responsive audits and the WebKit (iPhone Safari) audit load the sam
 with the same data, so these fixtures live here and are exposed through conftest.py.
 """
 
+import hashlib
+import secrets
 from datetime import time, timedelta
 from decimal import Decimal
 
@@ -14,7 +16,7 @@ from django.test import Client
 from django.urls import reverse
 from django.utils import timezone
 
-from apps.bookings.models import Booking
+from apps.bookings.models import Booking, BookingRequest
 from apps.bookings.services import links
 from apps.bookings.tests.factories import (
     BookingItemFactory,
@@ -26,6 +28,7 @@ from apps.bookings.tests.factories import (
     PackageItemFactory,
 )
 from apps.core.models import Review, TeamMember
+from apps.customers.models import SignInLink
 from apps.dashboard import roles
 from apps.dashboard.tests.conftest import make_booking
 
@@ -146,8 +149,41 @@ def site(live_server, settings):
     ]
     booking.status = Booking.Status.DEPOSIT_PAID
     booking.save(update_fields=["status"])
+    BookingRequest.objects.create(
+        booking=booking,
+        kind=BookingRequest.Kind.CHANGE,
+        message="Could the crew arrive an hour earlier? " * 3,
+        status=BookingRequest.Status.APPROVED,
+        reply="Yes, we will be there at 7:30 am. " * 2,
+    )
+    # My bookings: sign the visitor in with a one-time link, and keep one unused link
+    # so its Continue page can be audited too.
+    sign_in_path = reverse("customers:link", args=[sign_in_token(LONG_EMAIL)])
+    continue_path = reverse("customers:link", args=[sign_in_token(LONG_EMAIL)])
+    assert visitor.post(sign_in_path).status_code == 302
+    my_bookings = [
+        reverse("customers:sign_in"),
+        reverse("customers:sent"),
+        continue_path,
+        reverse("customers:home"),
+        reverse("customers:detail", args=[booking.pk]),
+    ]
+    # The payment pages stay last: the iPhone audit picks them out by position.
+    paths[-3:-3] = my_bookings
     paths.append(reverse("payments:balance", args=[links.make_token(booking, links.BALANCE)]))
     return live_server.url, visitor.cookies["sessionid"].value, paths
+
+
+def sign_in_token(email):
+    """A fresh one-time sign-in link token for email, as the sign-in job would make."""
+    token = secrets.token_urlsafe(32)
+    SignInLink.objects.create(
+        token_hash=hashlib.sha256(token.encode()).hexdigest(),
+        channel=SignInLink.Channel.EMAIL,
+        identifier=email.lower(),
+        expires_at=timezone.now() + timedelta(minutes=30),
+    )
+    return token
 
 
 def session_for(user):
@@ -189,6 +225,12 @@ def staff_pages(live_server):
             pickup_date=today + timedelta(days=1),
             needs_attention=number == 0,
         )
+        if number == 1:
+            BookingRequest.objects.create(
+                booking=booking,
+                kind=BookingRequest.Kind.CANCEL,
+                message="Our venue has flooded and we need to cancel the whole party. " * 3,
+            )
         popcorn = ItemVariantFactory(
             item=ItemFactory(name="Extra large popcorn machine " * 2, needs_power=True)
         )

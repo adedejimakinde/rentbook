@@ -63,6 +63,9 @@ def pages(site):
     # payment success and balance payment.
     item_path = next(path for path in paths if path.startswith("/items/"))
     manual_path, _status_path, success_path, balance_path = paths[-4:]
+    sign_in_path, _sent, continue_path, my_bookings_path, detail_path = [
+        path for path in paths if path.startswith("/my-bookings/")
+    ]
     return base, [
         ("home", "/", session),
         ("catalogue", "/rentals/", session),
@@ -75,6 +78,10 @@ def pages(site):
         ("checkout-5-manual-payment", manual_path, session),
         ("checkout-6-payment-success", success_path, session),
         ("checkout-7-balance-payment", balance_path, session),
+        ("my-bookings-sign-in", sign_in_path, session),
+        ("my-bookings-continue", continue_path, session),
+        ("my-bookings", my_bookings_path, session),
+        ("my-bookings-detail", detail_path, session),
         ("about", "/about/", session),
         ("owner-dashboard", reverse("admin:index"), client.cookies["sessionid"].value),
     ]

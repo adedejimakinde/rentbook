@@ -11,6 +11,7 @@ from django.templatetags.static import static
 from django.views.decorators.cache import never_cache
 from django.views.decorators.http import require_GET, require_http_methods, require_POST
 
+from apps.bookings.services import payment_terms
 from apps.catalogue.services import listing
 from apps.core import services, site_settings
 from apps.core.forms import ContactForm
@@ -31,7 +32,7 @@ FAQS = [
     ),
     (
         "How do I pay?",
-        "Pay a {deposit}% deposit to hold your date, or pay in full. Cards and bank transfers "
+        "Pay a {deposit} deposit to hold your date, or pay in full. Cards and bank transfers "
         "(ACH) go through Stripe. You can also pay by Zelle, Cash App or bank deposit, and we "
         "mark it received once it arrives. An invoice is sent automatically.",
     ),
@@ -133,10 +134,11 @@ def about(request):
 
 @require_GET
 def faq(request):
+    deposit = payment_terms.deposit_label()
     faqs = [
         (
             question,
-            answer.format(notice=settings.MIN_NOTICE_HOURS, deposit=settings.DEPOSIT_PERCENT),
+            answer.format(notice=settings.MIN_NOTICE_HOURS, deposit=deposit),
         )
         for question, answer in FAQS
     ]

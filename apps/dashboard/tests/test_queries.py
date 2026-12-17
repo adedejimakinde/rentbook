@@ -25,6 +25,8 @@ from apps.payments.models import Payment
 pytestmark = pytest.mark.django_db
 S = Booking.Status
 BUDGET = 14
+# The dashboard reads open customer requests (Needs attention) in one more query.
+DASHBOARD_BUDGET = BUDGET + 1
 
 
 @pytest.fixture
@@ -84,20 +86,20 @@ def count(client, url, *args, **params):
     return len(queries)
 
 
-def test_dashboard_stays_under_15_queries_for_the_owner(busy):
+def test_dashboard_stays_within_15_queries_for_the_owner(busy):
     owner = staff("amara", "Owner")
     client = Client()
     client.force_login(owner)
     used = count(client, "admin:index")
-    assert used <= BUDGET, used
+    assert used <= DASHBOARD_BUDGET, used
 
 
-def test_dashboard_stays_under_15_queries_for_a_superuser_and_for_office(busy):
+def test_dashboard_stays_within_15_queries_for_a_superuser_and_for_office(busy):
     for name, group, superuser in (("root", None, True), ("olu", "Office", False)):
         client = Client()
         client.force_login(staff(name, group, superuser))
         used = count(client, "admin:index")
-        assert used <= BUDGET, (name, used)
+        assert used <= DASHBOARD_BUDGET, (name, used)
 
 
 def test_crew_schedule_stays_under_15_queries(busy):

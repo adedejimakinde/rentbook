@@ -1,0 +1,20 @@
+{% extends "base.html" %}
+{% load core_tags %}
+{% block head_extra %}<meta name="robots" content="noindex">{% endblock %}
+{% block body_class %} !bg-surface-soft{% endblock %}
+{% block whatsapp_fab %}{% endblock %}
+{% block content %}
+<div class="wrap-narrow page">
+  <p class="eyebrow">My bookings</p>
+  <h1 class="t-h1 mt-1">See your bookings</h1>
+  <p class="mt-1 text-[14px] text-ink-muted sm:text-body">Pay a balance, download receipts, book the same rentals again or ask for a change. No account or password needed.</p>
+  <form method="post" action="{% url 'customers:sign_in' %}" class="card mt-4 space-y-4 p-3 sm:p-5" novalidate>
+    {% csrf_token %}
+    {% if form.non_field_errors %}<p role="alert" class="alert alert-danger">{{ form.non_field_errors.0 }}</p>{% endif %}
+    {% include "bookings/_form_field.html" with field=form.contact %}
+    <button type="submit" class="btn btn-primary btn-lg btn-block">Send me a sign-in link</button>
+    <p class="flex items-start gap-1.5 text-caption text-ink-muted">{% icon "lock" 14 css="mt-0.5 shrink-0" %}The link works once, for 30 minutes, and only on bookings made with that email or number.</p>
+  </form>
+  {% include "bookings/_help.html" %}
+</div>
+{% endblock %}

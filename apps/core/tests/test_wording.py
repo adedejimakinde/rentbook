@@ -15,7 +15,8 @@ ROOT = Path(settings.BASE_DIR)
 # The rental terms, privacy page and SMS consent wording are legal text and are changed
 # only on purpose, so they are not checked here.
 LEGAL = {"terms.html", "privacy.html"}
-BOOK_ACTION = re.compile(r"\bBook( now)?\b(?!ing)|\bbook (now|online|once|one|by)\b")
+# "Book again" (My bookings: the same rentals back in the cart) is the one "Book" action.
+BOOK_ACTION = re.compile(r"\bBook( now)?\b(?!ing| again)|\bbook (now|online|once|one|by)\b")
 
 
 def customer_templates():

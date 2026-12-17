@@ -113,6 +113,15 @@
 </div>
 {% endif %}
 
+{% if history %}
+<div class="box">
+  <h2>Payment history</h2>
+  <table>
+    {% for row in history %}<tr><td class="label">{% if row.received_at %}{{ row.received_at|date:"M j, Y" }}{% endif %}</td><td>{{ row.kind }}{% if row.method %} by {{ row.method }}{% endif %}{% if row.reference %} ({{ row.reference }}){% endif %}</td><td class="num">{{ row.amount|usd }}{% if row.refunded|nonzero %} ({{ row.refunded|usd }} refunded){% endif %}</td></tr>{% endfor %}
+  </table>
+</div>
+{% endif %}
+
 {% if payment and not refund %}
 <div class="box">
   <h2>Payment received</h2>
@@ -147,7 +156,7 @@
 
 <div class="box">
   {% if s.balance_due|nonzero %}
-  <p class="due">Balance due: {{ s.balance_due|usd }}</p>
+  <p class="due">Balance due: {{ s.balance_due|usd }}{% if balance_due_date and not booking.hold_expires_at %} by {{ balance_due_date|date:"l, M j, Y" }}{% endif %}</p>
   <p>Pay by card or bank account online: <a href="{{ balance_url }}">{{ balance_url }}</a></p>
   {% if booking.hold_expires_at and not refund %}<p>Pay by {{ booking.hold_expires_at|date:"l, M j, Y, g:i A T" }} to keep your booking.</p>{% endif %}
   {% else %}

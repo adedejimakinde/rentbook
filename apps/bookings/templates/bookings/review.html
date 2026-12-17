@@ -45,7 +45,7 @@
   <form method="post" class="card mt-3 space-y-5 p-4 md:p-5" novalidate>
     {% csrf_token %}
     <div>{% include "bookings/_form_field.html" with field=form.plan %}
-    <p class="mt-2 text-small text-ink-muted">The deposit holds your date. The balance and any refundable caution deposit are paid before your event.</p></div>
+    <p class="mt-2 text-small text-ink-muted">{% if cart.quote.full_payment_only %}Your event is close, so the full amount is due now.{% else %}The deposit holds your date. {{ balance_due_text }} Any refundable caution deposit is paid with the balance.{% endif %}</p></div>
     <div>{% include "bookings/_form_field.html" with field=form.choice %}
     <p class="mt-2 text-small text-ink-muted">Card and bank account (ACH) payments go through Stripe. For Zelle, Cash App or bank deposit we show you how to pay next, and hold your booking for {{ manual_hold_hours }} hours while the payment arrives.</p></div>
     <div class="panel">{% include "bookings/_form_field.html" with field=form.accept_terms %}</div>

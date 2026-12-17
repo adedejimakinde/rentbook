@@ -1,0 +1,11 @@
+{% autoescape off %}Sign in to My bookings
+
+Use this link to see your bookings with {{ business_name }}. It works once, for {{ minutes }} minutes:
+
+{{ url }}
+
+Did not ask for it? You can ignore this email; nobody can sign in without the link.
+
+{{ business_name }}
+Questions? Call {{ business_phone }}.
+{% endautoescape %}

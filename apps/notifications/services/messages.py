@@ -22,8 +22,16 @@ CUSTOMER_KINDS = {
     "balance_due_final",
     "pre_event",
     "thank_you",
+    "customer_request_reply",
 }
-OWNER_KINDS = {"owner_new_booking", "owner_payment", "owner_balance_unpaid"}
+OWNER_KINDS = {
+    "owner_new_booking",
+    "owner_payment",
+    "owner_balance_unpaid",
+    "owner_customer_request",
+}
+# Answers to something the customer asked: they apply whatever the booking's status.
+REQUEST_KINDS = {"owner_customer_request", "customer_request_reply"}
 
 # Each scheduled reminder and the SiteSettings switch that turns it on.
 REMINDER_SWITCHES = {
@@ -62,6 +70,8 @@ def is_owner_kind(kind):
 def still_applies(kind, booking, now=None):
     """False when the message no longer makes sense (paid, cancelled, hold over)."""
     now = now or timezone.now()
+    if kind in REQUEST_KINDS:
+        return True
     if kind in ("booking_received", "payment_deadline"):
         return (
             booking.status == Booking.Status.HELD
@@ -92,6 +102,14 @@ def balance_url(booking):
 
 def manual_url(booking):
     return _url(reverse("payments:manual", args=[links.make_token(booking, links.MANUAL)]))
+
+
+def my_bookings_url():
+    return _url(reverse("customers:home"))
+
+
+def dashboard_url():
+    return _url(reverse("admin:index"))
 
 
 def admin_url(booking):
@@ -142,9 +160,10 @@ def build(kind, booking, extra=None):
         )
     elif kind == "balance_due":
         link = balance_url(booking)
+        due = booking.balance_due_by
         text = (
             f"The balance of {_money(booking.balance_due)} on booking {ref} ({when}) is due "
-            f"before your event. Pay here: {link}"
+            f"by {due:%b} {due.day}. Pay here: {link}"
         )
     elif kind == "balance_due_final":
         link = balance_url(booking)
@@ -178,8 +197,26 @@ def build(kind, booking, extra=None):
             f"Balance of {_money(booking.balance_due)} unpaid on booking {ref} "
             f"({booking.customer_name}, {booking.phone}), event tomorrow. {link}"
         )
+    elif kind == "owner_customer_request":
+        request = extra["request"]
+        link = dashboard_url()
+        preview = " ".join(request.message.split())
+        preview = preview if len(preview) <= 80 else f"{preview[:77]}..."
+        text = (
+            f"{request.get_kind_display()} request on booking {ref} ({booking.customer_name}, "
+            f'{when}): "{preview}" Reply in the dashboard: {link}'
+        )
+    elif kind == "customer_request_reply":
+        request = extra["request"]
+        link = my_bookings_url()
+        text = (
+            f"We answered your {request.get_kind_display().lower()} request on booking {ref}: "
+            f"{request.get_status_display().lower()}. Read our reply in My bookings: {link}"
+        )
     else:
         raise ValueError(f"Unknown message kind {kind!r}")
+    if kind in CUSTOMER_KINDS and kind != "customer_request_reply":
+        text = f"{text} My bookings: {my_bookings_url()}"
     name = "Owner" if is_owner_kind(kind) else first_name
     variables = {"1": name, "2": ref, "3": when, "4": link}
     return f"{SENDER}: {text}", variables

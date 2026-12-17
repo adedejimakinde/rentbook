@@ -14,7 +14,7 @@ from django.db import transaction
 from django.utils import timezone
 
 from apps.bookings.models import MANUAL_PAYMENT_CHOICES, Booking, PaymentPlan
-from apps.bookings.services import lifecycle
+from apps.bookings.services import lifecycle, payment_terms
 from apps.bookings.services import quote as quote_service
 from apps.bookings.services.cart import line_requests
 from apps.core import site_settings
@@ -43,12 +43,21 @@ class NotAllowed(Exception):
     """The owner has switched off online booking, this plan or this payment method."""
 
 
-def check_allowed(plan, choice):
+FULL_ONLY_MESSAGE = "Your event is close, so the full amount is due now. Please pay in full."
+
+
+def check_allowed(plan, choice, event_date=None):
     """Raise NotAllowed unless a new online booking may use this plan and payment choice."""
     if not site_settings.online_booking_enabled():
         raise NotAllowed(PAUSED_MESSAGE)
     if plan == PaymentPlan.DEPOSIT and not site_settings.deposit_allowed():
         raise NotAllowed("Deposits are not available right now. Please pay in full.")
+    if (
+        plan == PaymentPlan.DEPOSIT
+        and event_date is not None
+        and payment_terms.must_pay_in_full(event_date)
+    ):
+        raise NotAllowed(FULL_ONLY_MESSAGE)
     if choice not in site_settings.active_payment_choices():
         raise NotAllowed("That payment method is not available right now. Please choose another.")
 
@@ -137,7 +146,7 @@ def submit_booking(lines, *, event_date, zip_code, promo_code, flow, plan, choic
     Stripe Checkout is open.
     """
     now = now or timezone.now()
-    check_allowed(plan, choice)
+    check_allowed(plan, choice, event_date)
     event, delivery, contact = flow[EVENT], flow[DELIVERY], flow[CONTACT]
     exempt = contact["tax_exempt"] and site_settings.tax_exempt_requests_enabled()
     sms_consent = bool(contact.get("sms_consent")) and site_settings.sms().active

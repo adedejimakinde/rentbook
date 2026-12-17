@@ -1,0 +1,32 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="light">
+<title>Sign in to My bookings</title>
+</head>
+<body style="margin:0;padding:0;background-color:#f7f4fa;">
+<table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="background-color:#f7f4fa;">
+<tr><td align="center" style="padding:24px 8px;">
+<table role="presentation" width="600" cellpadding="0" cellspacing="0" border="0" style="width:600px;max-width:100%;background-color:#ffffff;border-radius:16px;">
+  <tr><td align="center" style="padding:24px 32px 16px;border-bottom:4px solid #6a0dad;">
+    <a href="{{ site_url }}"><img src="{{ logo_url }}" width="200" alt="{{ business_name }}" style="display:block;width:200px;max-width:100%;height:auto;border:0;"></a>
+  </td></tr>
+  <tr><td style="padding:24px 32px;font-family:Montserrat,Arial,Helvetica,sans-serif;font-size:16px;line-height:24px;color:#241634;">
+    <h1 style="margin:0 0 16px;font-size:24px;line-height:30px;color:#6a0dad;">Sign in to My bookings</h1>
+    <p style="margin:0 0 16px;">Use the button below to see your bookings with {{ business_name }}. It works once, for {{ minutes }} minutes.</p>
+    <table role="presentation" cellpadding="0" cellspacing="0" border="0" style="margin:8px 0 16px;"><tr>
+      <td align="center" bgcolor="#6a0dad" style="border-radius:999px;"><a href="{{ url }}" style="display:inline-block;padding:12px 24px;font-size:16px;font-weight:bold;color:#ffffff;text-decoration:none;border-radius:999px;background-color:#6a0dad;">Open My bookings</a></td>
+    </tr></table>
+    <p style="margin:0 0 16px;font-size:14px;">Or copy this link: <a href="{{ url }}" style="color:#6a0dad;word-break:break-all;">{{ url }}</a></p>
+    <p style="margin:0;font-size:14px;">Did not ask for it? You can ignore this email; nobody can sign in without the link.</p>
+  </td></tr>
+  <tr><td style="padding:16px 32px 24px;background-color:#241634;border-radius:0 0 8px 8px;font-family:Montserrat,Arial,Helvetica,sans-serif;font-size:14px;line-height:20px;color:#ffffff;">
+    <strong>{{ business_name }}</strong><br>Questions? Call <a href="tel:{{ business_phone }}" style="color:#ffffff;">{{ business_phone }}</a>.
+  </td></tr>
+</table>
+</td></tr>
+</table>
+</body>
+</html>

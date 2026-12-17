@@ -5,6 +5,7 @@
     </a>
     <nav class="hidden items-center gap-1 lg:flex" aria-label="Main">
       {% include "core/_nav_links.html" with link_class="nav-link" %}
+      <a href="{% url 'customers:home' %}" class="nav-link">My bookings</a>
     </nav>
     <div class="flex items-center gap-1">
       {% include "bookings/_cart_count.html" %}
@@ -17,6 +18,7 @@
   <nav id="mobile-menu" x-show="open" x-cloak x-transition.opacity class="absolute inset-x-0 top-full border-b border-border bg-surface shadow-card lg:hidden" aria-label="Mobile">
     <ul class="wrap rows pb-4 pt-2">
       {% include "core/_nav_links.html" with link_class="menu-link" wrap="li" %}
+      <li><a href="{% url 'customers:home' %}" class="menu-link">My bookings</a></li>
       <li><a href="{% url 'core:terms' %}" class="menu-link">Rental terms</a></li>
       <li><a href="{% url 'core:privacy' %}" class="menu-link">Privacy</a></li>
     </ul>

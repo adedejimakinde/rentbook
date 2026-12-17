@@ -54,3 +54,13 @@ def owner_new_booking(booking_id):
 def owner_payment(receipt_id):
     _after_commit("owner_payment", receipt_id)
     _texts_after_commit("owner_payment", receipt_id)
+
+
+def owner_customer_request(request_id):
+    _after_commit("owner_customer_request", request_id)
+    _texts_after_commit("owner_customer_request", request_id)
+
+
+def customer_request_reply(request_id):
+    _after_commit("customer_request_reply", request_id)
+    _texts_after_commit("customer_request_reply", request_id)

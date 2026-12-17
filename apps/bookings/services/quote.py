@@ -22,7 +22,7 @@ from apps.bookings.models import (
     PromoCode,
     normalise_zip,
 )
-from apps.bookings.services import availability
+from apps.bookings.services import availability, payment_terms
 from apps.catalogue.models import ItemVariant, Package
 from apps.core import site_settings
 from apps.invoices import hooks as documents
@@ -98,6 +98,7 @@ class Quote:
     rental_total: Decimal
     total: Decimal
     deposit_amount: Decimal
+    full_payment_only: bool = False
     errors: tuple[QuoteError, ...] = ()
     promo: PromoCode | None = None
     zone: DeliveryZone | None = None
@@ -302,7 +303,7 @@ def build_quote(lines, event_date, zip_code, promo_code=None):
         (variants[variant_id].item.caution_fee, quantity) for variant_id, quantity in needed.items()
     )
     rental_total = subtotal - discount + delivery_fee + setup_fee + tax
-    deposit = to_cents(rental_total * Decimal(settings.DEPOSIT_PERCENT) / HUNDRED)
+    deposit = payment_terms.deposit_for(rental_total, payment_terms.current_rule())
 
     return Quote(
         event_date=event_date,
@@ -318,6 +319,7 @@ def build_quote(lines, event_date, zip_code, promo_code=None):
         rental_total=rental_total,
         total=rental_total + caution,
         deposit_amount=deposit,
+        full_payment_only=payment_terms.must_pay_in_full(event_date),
         errors=tuple(errors),
         promo=promo,
         zone=zone,
@@ -452,6 +454,7 @@ def create_booking_from_quote(
         booking.tax = quote.tax
         booking.caution_fee = quote.caution
         booking.promo_code = quote.promo
+        payment_terms.apply_terms(booking)
         booking.save()
         if booking.total != quote.rental_total:
             raise RuntimeError(

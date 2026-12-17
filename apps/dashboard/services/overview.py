@@ -13,7 +13,8 @@ from django.db.models.functions import Coalesce, Greatest, Least
 from django.utils import timezone
 
 from apps.bookings.models import Booking
-from apps.bookings.services import availability
+from apps.bookings.services import availability, payment_terms
+from apps.bookings.services import requests as request_service
 from apps.catalogue.models import ItemVariant
 from apps.dashboard.services import stops as stop_service
 from apps.dashboard.services.format import dollars
@@ -84,6 +85,7 @@ class Dashboard:
     week_end: object
     jobs: list
     attention: list
+    customer_requests: list
     expiring_holds: list
     stock_short: list
     upcoming: list
@@ -130,6 +132,8 @@ def _attention_reason(booking, short_ids):
         return "Delivered with an override note. Check it."
     if booking.tax_exempt_requested and not booking.tax_exempt:
         return "Tax exemption requested. Verify certificate."
+    if payment_terms.is_overdue(booking):
+        return "Balance unpaid after its due date. Follow up."
     return "Needs a look."
 
 
@@ -266,6 +270,7 @@ def build(now=None):
         week_end=week_end,
         jobs=jobs,
         attention=[AttentionRow(b, _attention_reason(b, short_ids)) for b in needing],
+        customer_requests=request_service.open_requests(),
         expiring_holds=expiring,
         stock_short=short,
         upcoming=upcoming,

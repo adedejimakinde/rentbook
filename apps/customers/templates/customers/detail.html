@@ -1,0 +1,99 @@
+{% extends "base.html" %}
+{% load core_tags %}
+{% block head_extra %}<meta name="robots" content="noindex">{% endblock %}
+{% block body_class %} !bg-surface-soft{% endblock %}
+{% block content %}
+<div class="wrap-narrow page">
+  <a href="{% url 'customers:home' %}" class="link min-h-11 gap-1 text-[14px]">{% icon "chevron-left" 16 %}My bookings</a>
+  <div class="mt-1 flex flex-wrap items-center gap-2">
+    <h1 class="t-h1">Booking #{{ booking.pk }}</h1>
+    <span class="badge {{ status_tone }}">{{ status_label }}</span>
+  </div>
+
+  <section class="card mt-3 flex items-start gap-3 p-3 sm:p-4" aria-label="Event">
+    <span class="date-tile" aria-hidden="true"><span class="text-caption leading-none text-brand uppercase">{{ booking.event_date|date:"M" }}</span><span class="text-[16px] leading-5">{{ booking.event_date|date:"j" }}</span></span>
+    <dl class="min-w-0 flex-1 space-y-1 text-[14px] [overflow-wrap:anywhere]">
+      <div><dt class="sr-only">Event date</dt><dd class="font-bold">{{ booking.event_date|date:"l, M j, Y" }}{% if booking.event_start_time %}, starts {{ booking.event_start_time|time:"g:i A" }}{% endif %}</dd></div>
+      <div><dt class="inline font-bold">Delivery to:</dt> <dd class="inline whitespace-pre-line text-ink-muted">{{ booking.delivery_address }}</dd></div>
+      {% if booking.delivery_time %}<div><dt class="inline font-bold">Delivery:</dt> <dd class="inline text-ink-muted">{{ booking.delivery_time|time:"g:i A" }}</dd></div>{% endif %}
+      {% if booking.pickup_time or booking.pickup_date %}<div><dt class="inline font-bold">Pickup:</dt> <dd class="inline text-ink-muted">{{ booking.effective_pickup_date|date:"D, M j" }}{% if booking.pickup_time %}, {{ booking.pickup_time|time:"g:i A" }}{% endif %}</dd></div>{% endif %}
+    </dl>
+  </section>
+
+  <section class="card mt-3 p-3 sm:p-4" aria-labelledby="rentals-heading">
+    <h2 id="rentals-heading" class="t-h3">Rentals</h2>
+    <ul class="rows mt-1 text-[14px]">
+      {% for line in lines %}<li class="py-2.5">{{ line.quantity }} x {{ line.name }}{% if line.package %} <span class="text-ink-muted">(package)</span>{% endif %}</li>{% endfor %}
+    </ul>
+    <form method="post" action="{% url 'customers:book_again' booking.pk %}" class="mt-2">
+      {% csrf_token %}
+      <button type="submit" class="btn btn-secondary btn-block sm:w-auto">{% icon "cart" 18 %}Book again</button>
+    </form>
+  </section>
+
+  <section class="card mt-3 p-3 sm:p-4" aria-labelledby="payments-heading">
+    <h2 id="payments-heading" class="t-h3">Payments</h2>
+    <dl class="mt-2 space-y-2.5">
+      <div class="sum-row"><dt>Rental total</dt><dd>${{ money.total|floatformat:"2g" }}</dd></div>
+      <div class="sum-row"><dt>Paid</dt><dd>${{ money.paid|floatformat:"2g" }}</dd></div>
+      <div class="sum-row border-t border-border pt-3 !text-[15px] !text-ink font-bold"><dt>Left to pay</dt><dd>${{ money.balance|floatformat:"2g" }}</dd></div>
+      {% if money.balance and money.due_by %}<div class="sum-row"><dt>Due by</dt><dd{% if money.overdue %} class="!text-danger"{% endif %}>{{ money.due_by|date:"D, M j, Y" }}{% if money.overdue %} (overdue){% endif %}</dd></div>{% endif %}
+    </dl>
+    {% if money.clearing %}<p class="alert alert-warning mt-3">A bank payment is clearing. It can take a few days.</p>{% endif %}
+    {% if balance_url %}<a href="{{ balance_url }}" class="btn btn-primary btn-lg btn-block mt-3">{% if money.instalments %}Pay toward the balance{% else %}Pay balance ${{ money.balance|floatformat:"2g" }}{% endif %}</a>{% endif %}
+  </section>
+
+  {% if caution_status %}
+  <section class="card mt-3 flex items-start gap-3 p-3 sm:p-4" aria-labelledby="caution-heading">
+    <span class="tile shrink-0 text-brand">{% icon "shield" 20 %}</span>
+    <div class="min-w-0 text-[14px]">
+      <h2 id="caution-heading" class="font-bold">Refundable caution deposit{% if money.caution_fee %}: ${{ money.caution_fee|floatformat:"2g" }}{% endif %}</h2>
+      <p class="text-ink-muted">{{ caution_status }}.</p>
+    </div>
+  </section>
+  {% endif %}
+
+  {% if agreement %}
+  <section class="card mt-3 p-3 sm:p-4" aria-labelledby="agreement-heading">
+    <h2 id="agreement-heading" class="t-h3">Rental agreement</h2>
+    <a href="{{ agreement.url }}" class="link mt-1" download>Download the signed agreement</a>
+  </section>
+  {% endif %}
+
+  {% if documents %}
+  <section class="card mt-3 px-3 pt-3 sm:px-4 sm:pt-4" aria-labelledby="docs-heading">
+    <h2 id="docs-heading" class="t-h3">Invoices and receipts</h2>
+    <ul class="rows mt-1">
+      {% for doc in documents %}<li class="row"><span class="tile">{% icon "download" 20 %}</span><span class="min-w-0 flex-1"><span class="block font-bold">{{ doc.get_kind_display }} {{ doc.number }}</span><span class="block text-small text-ink-muted">{{ doc.issued_at|date:"M j, Y" }}</span></span><a href="{% url 'customers:document' booking.pk doc.number %}" class="link shrink-0" download>PDF<span class="sr-only">: download {{ doc.get_kind_display }} {{ doc.number }}</span></a></li>{% endfor %}
+    </ul>
+  </section>
+  {% endif %}
+
+  {% if requests %}
+  <section class="card mt-3 p-3 sm:p-4" aria-labelledby="requests-heading">
+    <h2 id="requests-heading" class="t-h3">Your requests</h2>
+    <ul class="rows mt-1 text-[14px]">
+      {% for item in requests %}<li class="space-y-1 py-2.5">
+        <p class="flex flex-wrap items-center gap-2"><span class="font-bold">{{ item.get_kind_display }} request</span><span class="badge {% if item.status == 'open' %}badge-warning{% elif item.status == 'approved' %}badge-success{% else %}badge-muted{% endif %}">{% if item.status == 'open' %}Waiting for reply{% else %}{{ item.get_status_display }}{% endif %}</span><span class="text-caption text-ink-muted">{{ item.created_at|date:"M j" }}</span></p>
+        <p class="whitespace-pre-line text-ink-muted [overflow-wrap:anywhere]">{{ item.message }}</p>
+        {% if item.reply %}<p class="whitespace-pre-line rounded-sm bg-surface-soft px-3 py-2 [overflow-wrap:anywhere]"><span class="font-bold">Our reply:</span> {{ item.reply }}</p>{% endif %}
+      </li>{% endfor %}
+    </ul>
+  </section>
+  {% endif %}
+
+  <section class="card mt-3 p-3 sm:p-4" aria-labelledby="change-heading">
+    <h2 id="change-heading" class="t-h3">Request a change</h2>
+    <p class="mt-1 text-small text-ink-muted">We read every request and reply. Nothing changes until we confirm.</p>
+    <div class="mt-3">{% include "customers/_request_form.html" with kind="change" form=change_form blocked=change_blocked %}</div>
+  </section>
+
+  <section class="card mt-3 p-3 sm:p-4" aria-labelledby="cancel-heading">
+    <h2 id="cancel-heading" class="t-h3">Request cancellation</h2>
+    <p class="mt-1 text-small text-ink-muted">Refunds follow our <a href="{% url 'core:terms' %}#cancellation">rental terms</a>. Your booking stays in place until we reply.</p>
+    <div class="mt-3">{% include "customers/_request_form.html" with kind="cancel" form=cancel_form blocked=cancel_blocked %}</div>
+  </section>
+
+  {% include "bookings/_help.html" %}
+</div>
+{% endblock %}

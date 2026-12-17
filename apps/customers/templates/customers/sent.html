@@ -1,0 +1,17 @@
+{% extends "base.html" %}
+{% load core_tags %}
+{% block head_extra %}<meta name="robots" content="noindex">{% endblock %}
+{% block body_class %} !bg-surface-soft{% endblock %}
+{% block whatsapp_fab %}{% endblock %}
+{% block content %}
+<div class="wrap-narrow page">
+  <p class="eyebrow">My bookings</p>
+  <h1 class="t-h1 mt-1">Check your messages</h1>
+  <section class="card mt-4 flex items-start gap-3 p-3 sm:p-5" aria-label="Sign-in link">
+    <span class="tile shrink-0">{% icon "mail" 20 %}</span>
+    <p role="status" class="min-w-0 text-[14px] sm:text-body">{{ message }}</p>
+  </section>
+  <p class="mt-4 text-small text-ink-muted">Nothing arrived? Check your spam folder, or <a href="{% url 'customers:sign_in' %}">try again</a> with the email or number you booked with.</p>
+  {% include "bookings/_help.html" %}
+</div>
+{% endblock %}

@@ -1,0 +1,9 @@
+{% extends "notifications/email/base.txt" %}
+{% block heading %}{{ request.get_kind_display }} request on booking #{{ booking.pk }}{% endblock %}
+{% block body %}{{ booking.customer_name }} · {{ booking.event_date|date:"l, M j, Y" }} · {{ booking.get_status_display }}
+
+{{ request.message }}
+
+Nothing has changed on the booking. Make any change yourself, then approve or decline the request with a reply from Needs attention on the dashboard: {{ dashboard_url }}
+Open the booking in the admin: {{ admin_url }}
+{% endblock %}

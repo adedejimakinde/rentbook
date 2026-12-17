@@ -33,10 +33,11 @@ from apps.bookings.models import (
     BookingDeleteRefused,
     BookingItem,
     BookingPackage,
+    BookingRequest,
     DeliveryZone,
     PromoCode,
 )
-from apps.bookings.services import availability, lifecycle, quote
+from apps.bookings.services import availability, lifecycle, payment_terms, quote
 from apps.dashboard.services.money import with_money
 from apps.dashboard.services.visibility import visibility_for
 from apps.invoices.admin import documents_table
@@ -51,6 +52,10 @@ from apps.payments.admin import TAX_EXEMPTION_PERMISSION, BookingPaymentActionsM
 HAND_SET_STATUSES = (Booking.Status.ENQUIRY, Booking.Status.QUOTED, Booking.Status.HELD)
 # Fields only people who may see payments can see (Crew cannot).
 MONEY_FIELDS = {
+    "deposit_type",
+    "deposit_value",
+    "deposit_minimum",
+    "balance_due_date",
     "delivery_fee",
     "setup_fee",
     "discount",
@@ -286,6 +291,10 @@ BOOKING_FIELDSETS = [
                 "promo_redeemed_at",
                 "payment_choice",
                 "payment_plan",
+                "deposit_type",
+                "deposit_value",
+                "deposit_minimum",
+                "balance_due_date",
                 "tax_exempt",
                 "tax_exempt_certificate",
                 "tax_exempt_by",
@@ -384,6 +393,10 @@ class BookingAdmin(BookingPaymentActionsMixin, ModelAdmin):
         "terms_accepted_at",
         "payment_choice",
         "payment_plan",
+        "deposit_type",
+        "deposit_value",
+        "deposit_minimum",
+        "balance_due_date",
         "sms_consent",
         "sms_consent_version",
         "sms_consent_at",
@@ -531,6 +544,11 @@ class BookingAdmin(BookingPaymentActionsMixin, ModelAdmin):
     def save_related(self, request, form, formsets, change):
         """Once the lines are saved, recompute tax and caution from them (no payments yet)."""
         super().save_related(request, form, formsets, change)
+        if not change:
+            fields = payment_terms.apply_terms(form.instance)
+            form.instance.save(update_fields=[*fields, "updated_at"])
+        elif "event_date" in form.changed_data:
+            payment_terms.follow_event_date(form.instance, form.initial.get("event_date"))
         if not has_payments(form.instance):
             quote.reprice_booking(form.instance)
 
@@ -634,6 +652,23 @@ class BookingAdmin(BookingPaymentActionsMixin, ModelAdmin):
     @admin.action(description="Issue manual invoice (deal agreed offline)")
     def issue_manual_invoice(self, request, queryset):
         return self._open_ledger_form(request, queryset, "manual-invoice")
+
+
+@admin.register(BookingRequest)
+class BookingRequestAdmin(ModelAdmin):
+    """Customer change and cancellation requests. Answered from Needs attention on the dashboard."""
+
+    list_display = ["booking", "kind", "status", "created_at", "decided_by", "decided_at"]
+    list_filter = ["status", "kind"]
+    search_fields = ["booking__pk", "booking__customer_name", "message", "reply"]
+    fields = ["booking", "kind", "status", "message", "reply", "decided_by", "decided_at"]
+    readonly_fields = fields
+
+    def has_add_permission(self, request):
+        return False
+
+    def has_delete_permission(self, request, obj=None):
+        return False
 
 
 @admin.register(DeliveryZone)

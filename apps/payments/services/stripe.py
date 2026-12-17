@@ -17,6 +17,7 @@ from django.db.models import F, Q
 from django.utils import timezone
 
 from apps.bookings.models import Booking
+from apps.bookings.services import payment_terms
 from apps.invoices import hooks as documents
 from apps.payments.models import Payment, StripeEvent, UnmatchedStripeEvent
 from apps.payments.services import ledger
@@ -208,14 +209,43 @@ def resolve_mismatch(payment, resolution, *, by):
     return payment
 
 
-def _amount_due(booking, kind):
-    """Return (rental amount, caution amount) a checkout of kind would charge now."""
+def _instalment(booking, balance, requested):
+    """Check a flexible instalment toward the balance and return it, or raise PaymentError."""
+    if not payment_terms.instalments_enabled():
+        raise PaymentError("Paying part of the balance is not available. Pay the full balance.")
+    try:
+        amount = Decimal(str(requested).strip())
+        if not amount.is_finite():
+            raise ValueError(requested)
+        amount = amount.quantize(Decimal("0.01"))
+    except (ArithmeticError, ValueError):
+        raise PaymentError("Enter an amount in dollars, for example 50.00.") from None
+    smallest = payment_terms.smallest_instalment(balance)
+    if amount < smallest:
+        raise PaymentError(f"The smallest payment is ${smallest:,.2f}.")
+    if amount > balance:
+        raise PaymentError(f"That is more than the balance of ${balance:,.2f}.")
+    return amount
+
+
+def _amount_due(booking, kind, requested=None):
+    """Return (rental amount, caution amount) a checkout of kind would charge now.
+
+    requested is a customer's chosen instalment toward the balance (flexible
+    instalments only); it is checked here against the balance as it stands on
+    the locked booking, so it can never take more than is owed. Caution money
+    is collected with the payment that clears the balance.
+    """
     if not (ledger.has_live_hold(booking) or booking.status == Booking.Status.DEPOSIT_PAID):
         raise PaymentError("This booking is not open for payment.")
     ledger.check_promo_available(booking)
 
     paid, total = booking.amount_paid, booking.total
+    if requested is not None and kind != Payment.Kind.BALANCE:
+        raise PaymentError("Only the balance can be paid in parts.")
     if kind == Payment.Kind.DEPOSIT:
+        if payment_terms.made_inside_due_window(booking):
+            raise PaymentError("This booking was made close to the event. Please pay in full.")
         amount = booking.deposit_amount - paid
     elif kind == Payment.Kind.FULL:
         if paid > ZERO:
@@ -225,24 +255,26 @@ def _amount_due(booking, kind):
         if paid == ZERO:
             raise PaymentError("Nothing has been paid yet. Pay the deposit or in full.")
         amount = total - paid
+        if requested is not None and amount > ZERO:
+            amount = _instalment(booking, amount, requested)
     else:
         raise PaymentError("Checkout is only for deposit, full or balance payments.")
     if amount <= ZERO:
         raise PaymentError("Nothing is due for this payment.")
 
     caution = ZERO
-    if kind in (Payment.Kind.FULL, Payment.Kind.BALANCE):
+    if kind == Payment.Kind.FULL or (kind == Payment.Kind.BALANCE and amount == total - paid):
         caution = max(booking.caution_fee - booking.payments.caution_collected(), ZERO)
     return amount, caution
 
 
-def amount_due(booking, kind):
+def amount_due(booking, kind, requested=None):
     """(rental amount, caution) a deposit, full or balance payment would take now.
 
     The same amounts create_checkout_session charges, for showing to customers
     who pay by hand. Raises PaymentError when nothing can be paid.
     """
-    return _amount_due(booking, kind)
+    return _amount_due(booking, kind, requested)
 
 
 def _line_item(name, amount):
@@ -256,10 +288,12 @@ def _line_item(name, amount):
     }
 
 
-def create_checkout_session(booking, kind, *, success_url, cancel_url):
+def create_checkout_session(booking, kind, *, success_url, cancel_url, requested=None):
     """Create a Stripe Checkout session for a deposit, full or balance payment.
 
-    The amount comes from the booking, never from the caller. Full and balance
+    The amount comes from the booking, never from the caller, except a
+    flexible instalment (requested), which is checked under the booking lock
+    to be within the minimum and the balance still owed. Full and balance
     payments also collect any caution fee not yet taken, as a separate line.
     The stock hold is extended to outlast the session.
 
@@ -273,7 +307,7 @@ def create_checkout_session(booking, kind, *, success_url, cancel_url):
     api_key = _secret_key()
     with transaction.atomic():
         booking = ledger.lock_booking(booking.pk)
-        amount, caution = _amount_due(booking, kind)
+        amount, caution = _amount_due(booking, kind, requested)
         open_session = _settle_open_checkouts(booking, reuse=(kind, amount, caution))
         if open_session is not None:
             return open_session
