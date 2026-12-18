@@ -229,3 +229,16 @@ def test_seed_sets_the_founder_name_but_keeps_one_the_owner_set():
     row.save()
     seed()
     assert site_settings.get().founder_name == "Someone Else"
+
+
+def test_seed_sets_the_instagram_link_but_keeps_one_the_owner_set():
+    from apps.core import site_settings
+
+    seed()
+    assert site_settings.get().instagram_url == "https://www.instagram.com/atglaceevents_rental/"
+
+    row = site_settings.get()
+    row.instagram_url = "https://www.instagram.com/someone.else"
+    row.save()
+    seed()
+    assert site_settings.get().instagram_url == "https://www.instagram.com/someone.else"
