@@ -1,0 +1,13 @@
+{% load core_tags dash %}<section class="app-section" aria-labelledby="delivery-heading">
+  <h2 id="delivery-heading" class="app-section-title"><span>Delivery</span></h2>
+  <dl class="app-card app-facts">
+    <div class="app-fact"><dt class="app-fact-label">Address</dt><dd class="app-fact-value">{{ booking.delivery_address }}{% if booking.city or booking.zip_code %}
+{{ booking.city }} {{ booking.zip_code }}{% endif %}</dd><dd><a href="https://www.google.com/maps/search/?api=1&amp;query={{ booking.delivery_address|add:' '|add:booking.zip_code|urlencode }}" class="staff-link" rel="noopener" target="_blank">{% icon "map-pin" 16 %}Open in Maps</a></dd></div>
+    <div class="app-fact"><dt class="app-fact-label">Delivery</dt><dd class="app-fact-value">{{ booking.event_date|date:"D, M j" }}{% if booking.delivery_time %} at {{ booking.delivery_time|time:"g:i A" }}{% endif %}{% if booking.setup_by_time %} · set up by {{ booking.setup_by_time|time:"g:i A" }}{% endif %}</dd></div>
+    <div class="app-fact"><dt class="app-fact-label">Pickup</dt><dd class="app-fact-value">{% if booking.pickup_date %}{{ booking.pickup_date|date:"D, M j" }}{% else %}{{ booking.event_date|date:"D, M j" }}{% endif %}{% if booking.pickup_time %} at {{ booking.pickup_time|time:"g:i A" }}{% endif %}</dd></div>
+    {% if booking.surface %}<div class="app-fact"><dt class="app-fact-label">Surface</dt><dd class="app-fact-value">{{ booking.get_surface_display }}</dd></div>{% endif %}
+    <div class="app-fact"><dt class="app-fact-label">Notes for the crew</dt><dd class="app-fact-value">{{ booking.crew_notes|default:"None" }}</dd></div>
+    {% if show_phone %}<div class="app-fact"><dt class="app-fact-label">Customer phone</dt><dd class="app-fact-value"><a href="tel:{{ booking.phone|tel }}" class="inline-flex min-h-11 items-center gap-1.5 text-brand">{% icon "phone" 16 %}{{ booking.phone }}</a></dd></div>{% endif %}
+    {% if booking.delivery_override_note %}<div class="app-fact"><dt class="app-fact-label">Delivered with a note</dt><dd class="app-fact-value">{{ booking.delivery_override_note }}</dd></div>{% endif %}
+  </dl>
+</section>

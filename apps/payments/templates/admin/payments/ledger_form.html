@@ -1,15 +1,21 @@
 {% extends "admin/base_site.html" %}
+{% load dash %}
 {% block content %}
-<dl>
-  <dt>Total</dt><dd>${{ booking.total }}</dd>
-  <dt>Paid</dt><dd>${{ booking.amount_paid }}</dd>
-  <dt>Balance due</dt><dd>${{ booking.balance_due }}</dd>
-  <dt>Caution fee</dt><dd>${{ booking.caution_fee }} (held: ${{ booking.caution_held }})</dd>
-</dl>
-<form method="post">
-  {% csrf_token %}
-  {{ form.as_div }}
-  <button type="submit" class="button default">Save</button>
-  <a href="{% url 'admin:bookings_booking_change' booking.pk %}">Cancel</a>
-</form>
+<div class="max-w-xl">
+  <p class="mb-3"><a href="{% url 'dashboard:booking' booking.pk %}" class="inline-flex min-h-11 items-center font-bold text-brand">&larr; Back to booking #{{ booking.pk }}</a></p>
+  <dl class="mb-4 grid grid-cols-2 gap-x-4 gap-y-1 rounded-[16px] bg-white p-4 shadow-xs">
+    <dt class="text-ink-muted">Total</dt><dd class="text-right font-bold">{{ booking.total|dollars }}</dd>
+    <dt class="text-ink-muted">Paid</dt><dd class="text-right font-bold">{{ booking.amount_paid|dollars }}</dd>
+    <dt class="text-ink-muted">Balance due</dt><dd class="text-right font-bold">{{ booking.balance_due|dollars }}</dd>
+    <dt class="text-ink-muted">Caution deposit</dt><dd class="text-right font-bold">{{ booking.caution_fee|dollars }} (held {{ booking.caution_held|dollars }})</dd>
+  </dl>
+  <form method="post"{% if confirm %} data-confirm="{{ confirm.0 }}" data-confirm-note="{{ confirm.1 }}" data-confirm-yes="{{ confirm.2 }}"{% endif %}>
+    {% csrf_token %}
+    {{ form.as_div }}
+    <div class="mt-4 flex flex-wrap items-center gap-3">
+      <button type="submit" class="button default btn btn-brand">Save</button>
+      <a href="{% url 'dashboard:booking' booking.pk %}" class="inline-flex min-h-11 items-center font-bold">Cancel</a>
+    </div>
+  </form>
+</div>
 {% endblock %}

@@ -145,12 +145,29 @@ def reminder_enabled(switch):
     return getattr(get(), switch)
 
 
-QUICK_SWITCHES = (
+# The on/off settings staff can flip one at a time from the dashboard's More pages.
+SWITCHES = (
     "online_booking_enabled",
-    "sms_enabled",
-    "wind_alerts_enabled",
+    "allow_deposit",
+    "card_ach_enabled",
+    "zelle_enabled",
+    "cashapp_enabled",
+    "bank_deposit_enabled",
+    "promo_codes_enabled",
+    "tax_exempt_requests_enabled",
     "crew_sees_customer_phone",
     "crew_sees_money",
+    "sms_enabled",
+    "whatsapp_enabled",
+    "owner_alerts_enabled",
+    "wind_alerts_enabled",
+    "reminder_payment_deadline",
+    "reminder_balance_due",
+    "reminder_balance_final",
+    "reminder_owner_unpaid",
+    "reminder_pre_event",
+    "reminder_thank_you",
+    "show_photo_note",
 )
 
 
@@ -165,15 +182,15 @@ def crew_sees_money():
 def set_switch(name, value, *, by):
     """Turn one owner switch on or off and log who changed it and when.
 
-    Returns True when the value changed. Only the switches in QUICK_SWITCHES
+    Returns True when the value changed. Only the switches in SWITCHES
     can be set here; the log has the same shape the admin writes.
     """
     from django.db import transaction
 
     from apps.core.models import SiteSettings, SiteSettingsChange
 
-    if name not in QUICK_SWITCHES:
-        raise ValueError(f"{name} is not a quick switch.")
+    if name not in SWITCHES:
+        raise ValueError(f"{name} is not a switch.")
     value = bool(value)
     with transaction.atomic():
         get()
@@ -185,3 +202,30 @@ def set_switch(name, value, *, by):
         row.save(update_fields=[name, "updated_at"])
         SiteSettingsChange.objects.create(settings=row, changed_by=by, changes={name: [old, value]})
     return True
+
+
+def describe(value):
+    """A short, JSON-safe description of a setting's value for the change log."""
+    if isinstance(value, bool) or value is None:
+        return value
+    return str(value)
+
+
+def save_form(form, *, by):
+    """Save a SiteSettings model form and log which fields changed, from what, and by whom.
+
+    Returns True when anything changed. The log has the same shape the admin writes.
+    """
+    from django.db import transaction
+
+    from apps.core.models import SiteSettingsChange
+
+    changes = {
+        name: [describe(form.initial.get(name)), describe(form.cleaned_data.get(name))]
+        for name in form.changed_data
+    }
+    with transaction.atomic():
+        row = form.save()
+        if changes:
+            SiteSettingsChange.objects.create(settings=row, changed_by=by, changes=changes)
+    return bool(changes)

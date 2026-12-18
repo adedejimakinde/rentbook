@@ -1,0 +1,17 @@
+{% extends "dashboard/base.html" %}
+{% load core_tags %}
+{% block title %}Categories{% endblock %}
+{% block head %}{% url 'dashboard:items' as back %}{% if can_add %}{% url 'admin:catalogue_category_add' as add_url %}{% endif %}{% include "dashboard/_page_header.html" with title="Categories" sub="How items are grouped on the website." back=back back_label="Items" action_url=add_url action_label="Add" action_icon="plus" %}{% endblock %}
+{% block content %}
+{% if categories %}
+<ul class="app-card app-list" role="list">
+  {% for category in categories %}
+  <li>{% if can_change %}<a href="{% url 'admin:catalogue_category_change' category.pk %}" class="app-row">{% else %}<div class="app-row">{% endif %}
+    <span class="app-icon" aria-hidden="true">{% icon "list" 18 %}</span>
+    <span class="app-row-main"><span class="app-row-title">{{ category.name }}</span><span class="app-row-text">{{ category.item_count }} item{{ category.item_count|pluralize }}{% if category.item_count != category.active_count %} · {{ category.active_count }} showing{% endif %}</span></span>
+    {% if can_change %}<span class="app-chevron" aria-hidden="true">{% icon "chevron-right" 18 %}</span></a>{% else %}</div>{% endif %}
+  </li>
+  {% endfor %}
+</ul>
+{% else %}<div class="app-card app-empty"><span class="app-empty-icon app-empty-icon-muted" aria-hidden="true">{% icon "list" 24 stroke=1.8 %}</span><p class="app-empty-title">No categories yet</p><p class="app-empty-text">Add a category, like Tables or Bounce houses, then put items in it.</p></div>{% endif %}
+{% endblock %}

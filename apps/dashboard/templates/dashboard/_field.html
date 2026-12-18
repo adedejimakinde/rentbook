@@ -1,0 +1,12 @@
+<div class="app-form-row">
+  {% if field.field.widget.input_type == "checkbox" %}
+  <label for="{{ field.id_for_label }}" class="flex min-h-11 cursor-pointer items-center justify-between gap-4"><span><span class="block text-[15px] font-bold">{{ field.label }}</span>{% if field.help_text %}<span class="block text-small text-ink-muted">{{ field.help_text }}</span>{% endif %}</span>
+    <input type="checkbox" role="switch" class="switch" name="{{ field.html_name }}" id="{{ field.id_for_label }}"{% if field.value %} checked{% endif %}{% if not can_change %} disabled{% endif %}></label>
+  {% else %}
+  <label for="{{ field.id_for_label }}" class="label !mb-0">{{ field.label }}</label>
+  {% if field.field.widget.input_type == "select" or field.field.choices %}<select name="{{ field.html_name }}" id="{{ field.id_for_label }}" class="input"{% if not can_change %} disabled{% endif %}{% if field.errors %} aria-invalid="true" aria-describedby="{{ field.id_for_label }}-error"{% elif field.help_text %} aria-describedby="{{ field.id_for_label }}-help"{% endif %}>{% for value, label in field.field.choices %}<option value="{{ value }}"{% if field.value|stringformat:"s" == value|stringformat:"s" %} selected{% endif %}>{{ label }}</option>{% endfor %}</select>
+  {% else %}<input type="{{ field.field.widget.input_type|default:'text' }}" name="{{ field.html_name }}" id="{{ field.id_for_label }}" value="{{ field.value|default_if_none:'' }}" class="input"{% if field.field.widget.input_type == "number" %} inputmode="decimal" step="any"{% endif %}{% if field.field.required %} required{% endif %}{% if not can_change %} disabled{% endif %}{% if field.errors %} aria-invalid="true" aria-describedby="{{ field.id_for_label }}-error"{% elif field.help_text %} aria-describedby="{{ field.id_for_label }}-help"{% endif %}>{% endif %}
+  {% if field.help_text %}<p id="{{ field.id_for_label }}-help" class="text-small text-ink-muted">{{ field.help_text }}</p>{% endif %}
+  {% for error in field.errors %}<p id="{{ field.id_for_label }}-error" role="alert" class="field-error">{{ error }}</p>{% endfor %}
+  {% endif %}
+</div>

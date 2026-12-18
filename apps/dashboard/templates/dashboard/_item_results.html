@@ -1,0 +1,28 @@
+{% load core_tags dash catalogue_media %}<div id="item-results" class="app-loading">
+  <nav class="app-chips pb-1 pt-1" aria-label="Show items">
+    <a href="?" hx-get="?" hx-target="#item-results" hx-swap="outerHTML" hx-push-url="true" class="chip"{% if show != "hidden" %} aria-current="page"{% endif %}>All items</a>
+    <a href="?show=hidden" hx-get="?show=hidden" hx-target="#item-results" hx-swap="outerHTML" hx-push-url="true" class="chip"{% if show == "hidden" %} aria-current="page"{% endif %}>Hidden</a>
+  </nav>
+  {% if page.object_list %}
+  <ul class="app-card app-list mt-2" role="list">
+    {% for item in page.object_list %}
+    <li class="app-row">
+      <a href="{% url 'dashboard:item' item.pk %}" class="flex min-w-0 flex-1 items-center gap-3">
+        <span class="app-thumb">{% with photo=item.cover_image %}{% if photo %}{% picture photo name=item.name alt="" sizes="52px" ratio="1/1" fit=item.image_fit %}{% else %}<span class="flex h-full w-full items-center justify-center text-brand" aria-hidden="true">{% icon "image" 20 stroke=1.8 %}</span>{% endif %}{% endwith %}</span>
+        <span class="app-row-main"><span class="app-row-title">{{ item.name }}</span><span class="app-row-text">{% with price=item.display_price %}{% if price %}{% if item.has_price_range %}From {% endif %}{{ price|dollars }}{% else %}No price yet{% endif %}{% endwith %} · {{ item.category.name }}</span></span>
+      </a>
+      {% include "dashboard/_item_switch.html" %}
+    </li>
+    {% endfor %}
+  </ul>
+  {% if page.has_other_pages %}
+  <nav class="mt-3 flex items-center justify-between gap-2" aria-label="Pages">
+    {% if page.has_previous %}<a href="?q={{ query|urlencode }}&amp;show={{ show }}&amp;page={{ page.previous_page_number }}" class="btn btn-quiet btn-sm">{% icon "chevron-left" 16 stroke=2.5 %}Back</a>{% else %}<span></span>{% endif %}
+    <span class="app-sub">Page {{ page.number }} of {{ page.paginator.num_pages }}</span>
+    {% if page.has_next %}<a href="?q={{ query|urlencode }}&amp;show={{ show }}&amp;page={{ page.next_page_number }}" class="btn btn-quiet btn-sm">More{% icon "chevron-right" 16 stroke=2.5 %}</a>{% else %}<span></span>{% endif %}
+  </nav>
+  {% endif %}
+  {% else %}
+  <div class="app-card app-empty mt-2"><span class="app-empty-icon app-empty-icon-muted" aria-hidden="true">{% icon "grid" 24 stroke=1.8 %}</span><p class="app-empty-title">{% if query %}No items match &ldquo;{{ query }}&rdquo;{% elif show == "hidden" %}No hidden items{% else %}No items yet{% endif %}</p><p class="app-empty-text">{% if show == "hidden" %}Every item is showing on the website.{% else %}Items you add show here with their photo and price.{% endif %}</p>{% if not query and show != "hidden" and perms.catalogue.add_item %}<a href="{% url 'admin:catalogue_item_add' %}" class="btn btn-brand btn-sm mt-2">Add an item</a>{% endif %}</div>
+  {% endif %}
+</div>

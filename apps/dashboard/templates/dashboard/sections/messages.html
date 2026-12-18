@@ -1,0 +1,36 @@
+{% load core_tags dash %}{% if requests %}<section class="app-section" aria-labelledby="requests-heading">
+  <h2 id="requests-heading" class="app-section-title"><span>Customer requests</span></h2>
+  <ul class="app-card app-list" role="list">
+    {% for item in requests %}
+    <li class="app-card-pad">
+      <p class="flex flex-wrap items-center justify-between gap-2"><span class="app-row-title">{{ item.get_kind_display }} request</span><span class="badge {% if item.status == 'open' %}badge-warning{% else %}badge-muted{% endif %}">{{ item.get_status_display }}</span></p>
+      <p class="app-sub">{{ item.created_at|date:"M j, g:i A" }}</p>
+      <p class="mt-2 whitespace-pre-line rounded-[12px] bg-surface-soft p-3 text-[14px] [overflow-wrap:anywhere]">{{ item.message }}</p>
+      {% if item.reply %}<p class="mt-2 text-small"><span class="font-bold">Your reply{% if item.decided_by %} ({{ item.decided_by }}){% endif %}:</span> {{ item.reply }}</p>{% endif %}
+      {% if item.status == "open" and can_resolve %}
+      <form method="post" action="{% url 'dashboard:answer_request' item.pk %}" class="mt-3 space-y-2">
+        {% csrf_token %}<input type="hidden" name="back" value="booking">
+        <label for="reply-{{ item.pk }}" class="label">Your reply to the customer</label>
+        <textarea id="reply-{{ item.pk }}" name="reply" rows="3" required class="input !h-auto py-2"></textarea>
+        <p class="text-caption text-ink-muted">Nothing on the booking changes here. Make any change with Actions first.</p>
+        <div class="flex flex-wrap gap-2"><button type="submit" name="decision" value="approve" class="btn btn-brand btn-sm">Approve and reply</button><button type="submit" name="decision" value="decline" class="btn btn-quiet btn-sm">Decline and reply</button></div>
+      </form>
+      {% endif %}
+    </li>
+    {% endfor %}
+  </ul>
+</section>{% endif %}
+<section class="app-section" aria-labelledby="sent-heading">
+  <h2 id="sent-heading" class="app-section-title"><span>Messages sent</span></h2>
+  {% if notifications %}
+  <ul class="app-card app-list" role="list">
+    {% for name, note in notifications %}
+    <li class="app-row">
+      <span class="app-icon" aria-hidden="true">{% if note.channel == "email" %}{% icon "mail" 18 %}{% else %}{% icon "message" 18 %}{% endif %}</span>
+      <span class="app-row-main"><span class="app-row-title">{{ name }}</span><span class="app-row-text">{{ note.get_channel_display }} · {{ note.created_at|date:"M j, g:i A" }}{% if note.error %} · {{ note.error|truncatechars:80 }}{% endif %}</span></span>
+      <span class="badge {% if note.status == 'sent' %}badge-success{% elif note.status == 'failed' %}badge-danger{% elif note.status == 'skipped' %}badge-muted{% else %}badge-warning{% endif %} flex-none">{{ note.get_status_display }}</span>
+    </li>
+    {% endfor %}
+  </ul>
+  {% else %}<div class="app-card app-empty"><span class="app-empty-icon app-empty-icon-muted" aria-hidden="true">{% icon "message" 24 stroke=1.8 %}</span><p class="app-empty-title">Nothing sent yet</p><p class="app-empty-text">Confirmations and reminders show here as they go out.</p></div>{% endif %}
+</section>

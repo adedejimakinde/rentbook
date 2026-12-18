@@ -1,5 +1,5 @@
 {% load core_tags dash %}{% with stop=card.stop booking=card.booking %}
-<article id="stop-{{ booking.pk }}-{{ stop.kind }}" class="stop-card" data-done="{% if stop.done %}true{% else %}false{% endif %}" aria-labelledby="stop-title-{{ booking.pk }}-{{ stop.kind }}">
+<article id="stop-{{ booking.pk }}-{{ stop.kind }}" class="stop-card app-card" data-done="{% if stop.done %}true{% else %}false{% endif %}" aria-labelledby="stop-title-{{ booking.pk }}-{{ stop.kind }}">
   <div class="flex items-start justify-between gap-3">
     <div class="min-w-0">
       <p class="flex items-center gap-2"><span class="kind-label {% if stop.is_delivery %}text-brand{% else %}text-success{% endif %}">{{ stop.kind_label }}</span><span class="text-[15px] font-bold">{{ stop.time_label }}</span></p>
@@ -38,20 +38,20 @@
       {% if card.needs_override %}
       <label for="note-{{ booking.pk }}" class="label">Why deliver anyway?</label>
       <textarea id="note-{{ booking.pk }}" name="override_note" rows="2" required class="input mb-2 !h-auto py-2" placeholder="For example: balance collected on site"></textarea>
-      <button type="submit" class="btn btn-primary btn-lg btn-block">Deliver anyway</button>
+      <button type="submit" class="btn btn-brand btn-lg btn-block">Deliver anyway</button>
       {% else %}
-      <button type="submit" class="btn btn-primary btn-lg btn-block">{% icon "check-circle" 20 %}Mark delivered</button>
+      <button type="submit" class="btn btn-brand btn-lg btn-block">{% icon "check-circle" 20 %}Mark delivered</button>
       {% endif %}
     </form>
     {% elif not stop.is_delivery and not stop.done %}
     {% if booking.status == "delivered" %}
     <form method="post" action="{% url 'dashboard:crew_mark' booking.pk %}" hx-post="{% url 'dashboard:crew_mark' booking.pk %}" hx-target="#stop-{{ booking.pk }}-{{ stop.kind }}" hx-swap="outerHTML" class="w-full">
       {% csrf_token %}<input type="hidden" name="action" value="returned"><input type="hidden" name="kind" value="{{ stop.kind }}"><input type="hidden" name="day" value="{{ day|date:'Y-m-d' }}">
-      <button type="submit" class="btn btn-primary btn-lg btn-block">{% icon "check-circle" 20 %}Mark returned</button>
+      <button type="submit" class="btn btn-brand btn-lg btn-block">{% icon "check-circle" 20 %}Mark returned</button>
     </form>
     {% else %}<p class="text-small font-bold text-ink-muted">Mark it delivered before it can be returned.</p>{% endif %}
     {% endif %}
-    <a href="{% url 'admin:bookings_booking_change' booking.pk %}" class="btn btn-secondary">Booking details</a>
+    <a href="{% url 'dashboard:booking' booking.pk %}" class="btn btn-quiet btn-sm">Booking details</a>
   </div>
 </article>
 {% endwith %}

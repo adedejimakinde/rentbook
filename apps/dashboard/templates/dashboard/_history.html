@@ -1,0 +1,8 @@
+{% if history %}<section class="app-section" aria-labelledby="history-heading">
+  <h2 id="history-heading" class="app-section-title"><span>Recent changes</span></h2>
+  <ul class="app-card app-list" role="list">
+    {% for change in history %}
+    <li class="app-row"><span class="app-row-main"><span class="app-row-title">{{ change.text }}</span><span class="app-row-text">{{ change.when|date:"M j, Y, g:i A" }} · {{ change.by|default:"unknown" }}</span></span></li>
+    {% endfor %}
+  </ul>
+</section>{% endif %}

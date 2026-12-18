@@ -1827,6 +1827,13 @@
     overflow-wrap: anywhere;
   }
 
+  /* Address and phone links on run cards: a full 44px row to tap. */
+  a.fact-value {
+    display: flex;
+    align-items: center;
+    min-height: 44px;
+  }
+
   @media (min-width: 640px) {
     .stat-grid {
       margin-top: -58px;
@@ -2386,6 +2393,703 @@
 
     .bk-balance {
       font-size: 16px;
+    }
+  }
+}
+
+/* Staff app: calm white screens, one job per screen. Purple only on the primary button, the
+   active tab and key badges. A sub-page has a back arrow, a title and at most one primary
+   action. Tables become cards; every tap target is at least 44px. */
+@layer components {
+  .app-head {
+    position: sticky;
+    top: 0;
+    z-index: 30;
+    background: color-mix(in srgb, var(--color-surface-soft) 92%, transparent);
+    backdrop-filter: saturate(1.4) blur(10px);
+    border-bottom: 1px solid transparent;
+  }
+
+  .app-head-bar {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    min-height: 52px;
+    padding-top: max(4px, env(safe-area-inset-top));
+  }
+
+  .app-back {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    flex: none;
+    width: 44px;
+    height: 44px;
+    margin-left: -10px;
+    border-radius: 999px;
+    color: var(--color-ink);
+  }
+
+  .app-back:hover {
+    background: var(--color-surface-tint);
+  }
+
+  .app-bar-title {
+    min-width: 0;
+    flex: 1;
+    overflow: hidden;
+    font-size: 15px;
+    font-weight: 700;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  .app-title {
+    font-size: 24px;
+    line-height: 1.2;
+    font-weight: 700;
+    letter-spacing: -0.3px;
+    color: var(--color-ink);
+    overflow-wrap: anywhere;
+  }
+
+  .app-sub {
+    margin-top: 2px;
+    font-size: 13px;
+    font-weight: 500;
+    line-height: 1.45;
+    color: var(--color-ink-muted);
+  }
+
+  .app-section {
+    margin-top: 20px;
+  }
+
+  .app-section-title {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    min-height: 32px;
+    margin-bottom: 8px;
+    padding-inline: 4px;
+    font-size: 13px;
+    font-weight: 700;
+    letter-spacing: 0.02em;
+    color: var(--color-ink-muted);
+  }
+
+  .app-card {
+    min-width: 0;
+    border-radius: var(--radius-md);
+    background: var(--color-surface);
+    box-shadow:
+      0 1px 2px rgba(36, 22, 52, 0.05),
+      0 4px 14px rgba(36, 22, 52, 0.04);
+  }
+
+  .app-card-pad {
+    padding: 14px 16px;
+  }
+
+  .app-list > * + * {
+    border-top: 1px solid var(--color-border);
+  }
+
+  .app-row {
+    position: relative;
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    min-height: 56px;
+    padding: 10px 16px;
+    color: var(--color-ink);
+  }
+
+  a.app-row:hover,
+  .app-row > a:hover {
+    background: var(--color-surface-soft);
+  }
+
+  .app-list > a.app-row:first-child,
+  .app-list > .app-row:first-child {
+    border-top-left-radius: var(--radius-md);
+    border-top-right-radius: var(--radius-md);
+  }
+
+  .app-list > a.app-row:last-child,
+  .app-list > .app-row:last-child {
+    border-bottom-left-radius: var(--radius-md);
+    border-bottom-right-radius: var(--radius-md);
+  }
+
+  .app-row-main {
+    min-width: 0;
+    flex: 1;
+  }
+
+  .app-row-title {
+    display: block;
+    font-size: 15px;
+    font-weight: 700;
+    line-height: 1.35;
+    overflow-wrap: anywhere;
+  }
+
+  .app-row-text {
+    display: block;
+    margin-top: 1px;
+    font-size: 13px;
+    font-weight: 500;
+    line-height: 1.4;
+    color: var(--color-ink-muted);
+    overflow-wrap: anywhere;
+  }
+
+  .app-row-end {
+    flex: none;
+    text-align: right;
+  }
+
+  .app-row-value {
+    display: block;
+    font-size: 15px;
+    font-weight: 700;
+  }
+
+  .app-icon {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    flex: none;
+    width: 36px;
+    height: 36px;
+    border-radius: 11px;
+    background: var(--color-surface-soft);
+    color: var(--color-ink);
+  }
+
+  .app-icon-brand {
+    background: var(--color-surface-tint);
+    color: var(--color-brand);
+  }
+
+  .app-icon-danger {
+    background: var(--color-danger-tint);
+    color: var(--color-danger);
+  }
+
+  .app-icon-warning {
+    background: var(--color-warning-tint);
+    color: var(--color-warning);
+  }
+
+  .app-icon-success {
+    background: var(--color-success-tint);
+    color: var(--color-success);
+  }
+
+  .app-chevron {
+    flex: none;
+    color: var(--color-border-strong);
+  }
+
+  /* Filter chips and section tabs: one scrolling line, never wrapping. */
+  .app-chips {
+    display: flex;
+    gap: 8px;
+    margin-inline: calc(-1 * var(--gutter));
+    padding: 4px var(--gutter);
+    overflow-x: auto;
+    scrollbar-width: none;
+  }
+
+  .app-chips::-webkit-scrollbar {
+    display: none;
+  }
+
+  .app-chips > .chip {
+    flex: none;
+    min-height: 44px;
+    border-color: var(--color-border);
+  }
+
+  .app-chips > .chip[aria-current="page"],
+  .app-chips > .chip[aria-pressed="true"] {
+    border-color: var(--color-ink);
+    background: var(--color-ink);
+    color: var(--color-white);
+  }
+
+  .app-seg > .chip {
+    min-height: 44px;
+  }
+
+  .app-seg > .chip[aria-pressed="true"] {
+    border-color: var(--color-ink);
+    background: var(--color-ink);
+    color: var(--color-white);
+  }
+
+  .chip-count {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    min-width: 20px;
+    height: 20px;
+    vertical-align: middle;
+    margin-left: 6px;
+    padding: 0 6px;
+    border-radius: 999px;
+    background: var(--color-danger);
+    color: var(--color-white);
+    font-size: 12px;
+    line-height: 18px;
+  }
+
+  .app-search {
+    position: relative;
+    display: block;
+  }
+
+  .app-search > svg {
+    position: absolute;
+    top: 50%;
+    left: 14px;
+    transform: translateY(-50%);
+    color: var(--color-ink-muted);
+    pointer-events: none;
+  }
+
+  .app-search > input {
+    width: 100%;
+    min-height: 46px;
+    padding: 0 14px 0 42px;
+    border: 1px solid var(--color-border);
+    border-radius: 14px;
+    background: var(--color-surface);
+    font-size: 16px;
+    color: var(--color-ink);
+  }
+
+  .app-search > input::placeholder {
+    color: var(--color-ink-muted);
+    opacity: 1;
+  }
+
+  .app-search > input:focus {
+    outline: 3px solid color-mix(in srgb, var(--color-brand-bright) 45%, transparent);
+    border-color: var(--color-brand);
+  }
+
+  /* The week's figures: three tappable numbers. */
+  .app-stats {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+
+  .app-stats > * + * {
+    border-left: 1px solid var(--color-border);
+  }
+
+  .app-stat {
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+    min-height: 72px;
+    padding: 14px 12px;
+    color: var(--color-ink);
+  }
+
+  .app-stat:hover {
+    background: var(--color-surface-soft);
+  }
+
+  .app-stat-value {
+    font-size: clamp(17px, 4.6vw, 22px);
+    line-height: 1.2;
+    font-weight: 700;
+    letter-spacing: -0.3px;
+    overflow-wrap: anywhere;
+  }
+
+  .app-stat-label {
+    font-size: 12px;
+    font-weight: 600;
+    line-height: 1.35;
+    color: var(--color-ink-muted);
+  }
+
+  /* Needs your attention: one card per thing, with one clear action. */
+  .att-card {
+    display: flex;
+    gap: 12px;
+    padding: 14px 16px;
+  }
+
+  .att-actions {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 8px;
+    margin-top: 10px;
+  }
+
+  .btn-sm {
+    min-height: 44px;
+    padding: 0 16px;
+    font-size: 14px;
+  }
+
+  .btn-quiet {
+    border-color: var(--color-border);
+    background: var(--color-surface);
+    color: var(--color-ink);
+  }
+
+  .btn-quiet:hover {
+    background: var(--color-surface-soft);
+  }
+
+  .btn-danger {
+    background: var(--color-danger);
+    color: var(--color-white);
+  }
+
+  .btn-danger:hover {
+    background: color-mix(in srgb, var(--color-danger) 85%, var(--color-ink));
+  }
+
+  /* Calm "all done" and empty states, with one action at most. */
+  .app-empty {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 6px;
+    padding: 28px 20px;
+    text-align: center;
+  }
+
+  .app-empty-icon {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 52px;
+    height: 52px;
+    margin-bottom: 4px;
+    border-radius: 999px;
+    background: var(--color-success-tint);
+    color: var(--color-success);
+  }
+
+  .app-empty-icon-muted {
+    background: var(--color-surface-soft);
+    color: var(--color-ink-muted);
+  }
+
+  .app-empty-title {
+    font-size: 16px;
+    font-weight: 700;
+  }
+
+  .app-empty-text {
+    max-width: 34ch;
+    font-size: 13px;
+    color: var(--color-ink-muted);
+  }
+
+  /* Facts on a booking: label above value. */
+  .app-facts {
+    display: grid;
+    gap: 0;
+  }
+
+  .app-fact {
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+    padding: 10px 16px;
+  }
+
+  .app-fact + .app-fact {
+    border-top: 1px solid var(--color-border);
+  }
+
+  .app-fact-label {
+    font-size: 12px;
+    font-weight: 600;
+    color: var(--color-ink-muted);
+  }
+
+  .app-fact-value {
+    font-size: 15px;
+    font-weight: 600;
+    color: var(--color-ink);
+    overflow-wrap: anywhere;
+    white-space: pre-line;
+  }
+
+  .app-sum {
+    display: flex;
+    justify-content: space-between;
+    gap: 12px;
+    padding: 8px 16px;
+    font-size: 14px;
+  }
+
+  .app-sum-total {
+    border-top: 1px solid var(--color-border);
+    padding-top: 12px;
+    padding-bottom: 12px;
+    font-size: 16px;
+    font-weight: 700;
+  }
+
+  /* Actions menu: a bottom sheet on phones, a dropdown from tablets up. */
+  .app-menu {
+    position: relative;
+  }
+
+  .app-menu > summary {
+    list-style: none;
+  }
+
+  .app-menu > summary::-webkit-details-marker {
+    display: none;
+  }
+
+  .app-menu-panel {
+    position: fixed;
+    inset: auto 0 0 0;
+    z-index: 60;
+    max-height: 80dvh;
+    overflow-y: auto;
+    padding: 8px 0 calc(12px + env(safe-area-inset-bottom));
+    border-radius: 20px 20px 0 0;
+    background: var(--color-surface);
+    box-shadow: var(--shadow-lift);
+  }
+
+  .app-menu[open] > summary::before {
+    content: "";
+    position: fixed;
+    inset: 0;
+    z-index: 55;
+    background: rgba(36, 22, 52, 0.36);
+    cursor: default;
+  }
+
+  .app-menu-grip {
+    width: 40px;
+    height: 4px;
+    margin: 4px auto 8px;
+    border-radius: 999px;
+    background: var(--color-border);
+  }
+
+  .app-menu-title {
+    padding: 4px 20px 8px;
+    font-size: 13px;
+    font-weight: 700;
+    color: var(--color-ink-muted);
+  }
+
+  .app-menu-item {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    width: 100%;
+    min-height: 52px;
+    padding: 0 20px;
+    font-size: 15px;
+    font-weight: 600;
+    text-align: left;
+    color: var(--color-ink);
+    background: transparent;
+    cursor: pointer;
+  }
+
+  .app-menu-item:hover {
+    background: var(--color-surface-soft);
+  }
+
+  .app-menu-item-danger {
+    color: var(--color-danger);
+  }
+
+  /* Confirmation dialog for refunds, cancellations and deletes. */
+  .app-dialog {
+    width: min(92vw, 400px);
+    margin: auto;
+    padding: 20px;
+    border: 0;
+    border-radius: 20px;
+    background: var(--color-surface);
+    color: var(--color-ink);
+    box-shadow: var(--shadow-lift);
+  }
+
+  .app-dialog::backdrop {
+    background: rgba(36, 22, 52, 0.45);
+  }
+
+  /* While HTMX loads a list, keep its size and dim it, so nothing jumps. */
+  .app-loading.htmx-request,
+  .htmx-request .app-loading {
+    opacity: 0.55;
+    transition: opacity 0.15s ease 0.1s;
+  }
+
+  .app-thumb {
+    flex: none;
+    width: 52px;
+    height: 52px;
+    overflow: hidden;
+    border-radius: 12px;
+    background: var(--color-surface-tint);
+  }
+
+  .app-thumb img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+  }
+
+  .app-form-row {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+    padding: 12px 16px;
+  }
+
+  .app-form-row + .app-form-row {
+    border-top: 1px solid var(--color-border);
+  }
+
+  .app-switch-row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 16px;
+    min-height: 60px;
+    padding: 8px 16px;
+  }
+
+  .app-help-step {
+    display: flex;
+    gap: 10px;
+    padding: 6px 0;
+    font-size: 14px;
+  }
+
+  .app-help-num {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    flex: none;
+    width: 24px;
+    height: 24px;
+    border-radius: 999px;
+    background: var(--color-surface-tint);
+    color: var(--color-brand);
+    font-size: 12px;
+    font-weight: 700;
+  }
+
+  .tabbar .tab-icon svg {
+    stroke-width: 1.8;
+  }
+
+  /* Tablet and desktop: the sidebar takes over from the tab bar. */
+  @media (min-width: 768px) {
+    .staff-shell {
+      display: grid;
+      grid-template-columns: 220px minmax(0, 1fr);
+    }
+
+    .side {
+      display: block;
+      background: var(--color-surface);
+      border-right: 1px solid var(--color-border);
+    }
+
+    .side-inner {
+      position: sticky;
+      top: 0;
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+      height: 100dvh;
+      padding: 20px 14px;
+      overflow-y: auto;
+    }
+
+    .tabbar {
+      display: none;
+    }
+
+    .staff-main {
+      padding-bottom: 48px;
+    }
+
+    .app-title {
+      font-size: 28px;
+    }
+
+    .app-chips {
+      flex-wrap: wrap;
+      margin-inline: 0;
+      padding-inline: 0;
+    }
+
+    .app-menu-panel {
+      position: absolute;
+      inset: calc(100% + 6px) 0 auto auto;
+      width: 300px;
+      max-height: none;
+      padding: 8px 0;
+      border-radius: 16px;
+      border: 1px solid var(--color-border);
+    }
+
+    .app-menu[open] > summary::before {
+      background: transparent;
+    }
+
+    .app-menu-grip {
+      display: none;
+    }
+
+    .app-stat {
+      padding: 16px 18px;
+    }
+  }
+
+  @media (min-width: 1024px) {
+    .staff-shell {
+      grid-template-columns: 248px minmax(0, 1fr);
+    }
+  }
+
+  @media (max-width: 639.98px) {
+    .app-head-bar {
+      min-height: 48px;
+    }
+
+    .app-title {
+      font-size: clamp(22px, 2.5vw + 12px, 24px);
+    }
+
+    .app-row {
+      padding: 10px 14px;
+    }
+
+    .app-card-pad,
+    .att-card,
+    .app-fact,
+    .app-form-row,
+    .app-switch-row {
+      padding-inline: 14px;
     }
   }
 }

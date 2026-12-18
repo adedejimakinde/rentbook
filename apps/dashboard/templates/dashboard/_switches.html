@@ -1,0 +1,21 @@
+{% load core_tags %}<div id="switches-{{ switch_page }}">
+{% for group in switch_groups %}
+<section class="app-section" aria-labelledby="switch-group-{{ switch_page }}-{{ forloop.counter }}">
+  <h2 id="switch-group-{{ switch_page }}-{{ forloop.counter }}" class="app-section-title"><span>{{ group.title }}</span></h2>
+  <div class="app-card app-list">
+    {% for row in group.rows %}
+    <form method="post" action="{% url 'dashboard:switch' %}" hx-post="{% url 'dashboard:switch' %}" hx-trigger="change" hx-target="#switches-{{ switch_page }}" hx-swap="outerHTML" class="app-switch-row">
+      {% csrf_token %}<input type="hidden" name="switch" value="{{ row.name }}">
+      <label for="switch-{{ row.name }}" class="flex min-h-11 min-w-0 flex-1 cursor-pointer flex-col justify-center">
+        <span class="block text-[15px] font-bold">{{ row.label }}</span>
+        <span class="block text-small font-medium text-ink-muted">{{ row.hint }}</span>
+        {% if row.note %}<span class="block text-small font-bold text-warning">{{ row.note }}</span>{% endif %}
+      </label>
+      <input type="checkbox" role="switch" class="switch" id="switch-{{ row.name }}" name="on" value="1"{% if row.on %} checked{% endif %}{% if not can_change_switches %} disabled{% endif %}>
+      <noscript><button type="submit" class="btn btn-quiet btn-sm">Save</button></noscript>
+    </form>
+    {% endfor %}
+  </div>
+</section>
+{% endfor %}
+</div>

@@ -2,9 +2,12 @@
 
 from apps.dashboard import navigation
 
+# Admin pages open from a tab: which tab stays lit while they are open.
 ACTIVE_BY_URL_NAME = {
     "bookings_booking": "bookings",
-    "payments_payment": "payments",
+    "catalogue_item": "items",
+    "catalogue_category": "items",
+    "inventory_": "items",
 }
 
 
@@ -18,6 +21,6 @@ def staff_nav(request):
         return {}
     active = next(
         (key for prefix, key in ACTIVE_BY_URL_NAME.items() if match.url_name.startswith(prefix)),
-        "",
+        "more",
     )
     return {"staff_tabs": navigation.nav_items(user, active)}

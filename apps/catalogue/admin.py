@@ -174,7 +174,7 @@ class ItemAdmin(ModelAdmin):
         if item is None or not item.pk:
             return "Save the item first, then add photos."
         return format_html(
-            '<a href="{}">Manage photos</a>', reverse("dashboard:item_photos", args=[item.pk])
+            '<a href="{}">Manage photos</a>', reverse("dashboard:item", args=[item.pk])
         )
 
     def save_formset(self, request, form, formset, change):

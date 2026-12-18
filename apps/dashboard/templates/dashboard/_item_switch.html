@@ -1,0 +1,5 @@
+<form id="item-switch-{{ item.pk }}" method="post" action="{% url 'dashboard:item_active' item.pk %}" hx-post="{% url 'dashboard:item_active' item.pk %}" hx-trigger="change" hx-target="this" hx-swap="outerHTML" class="flex flex-none items-center">{% csrf_token %}
+  <label for="active-{{ item.pk }}" class="flex min-h-11 cursor-pointer items-center gap-2 pl-1"><span class="sr-only">Show {{ item.name }} on the website</span><span class="text-caption font-semibold {% if item.is_active %}text-success{% else %}text-ink-muted{% endif %}" aria-hidden="true">{% if item.is_active %}On{% else %}Off{% endif %}</span>
+  <input type="checkbox" role="switch" class="switch" id="active-{{ item.pk }}" name="on" value="1"{% if item.is_active %} checked{% endif %}{% if not can_change %} disabled{% endif %}></label>
+  <noscript><button type="submit" class="btn btn-quiet btn-sm">Save</button></noscript>
+</form>

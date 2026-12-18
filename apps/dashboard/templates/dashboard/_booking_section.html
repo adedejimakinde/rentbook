@@ -1,0 +1,8 @@
+{% load core_tags dash %}<div id="booking-section" class="app-loading">
+{% if section == "summary" %}{% include "dashboard/sections/summary.html" %}
+{% elif section == "items" %}{% include "dashboard/sections/items.html" %}
+{% elif section == "delivery" %}{% include "dashboard/sections/delivery.html" %}
+{% elif section == "payments" %}{% include "dashboard/sections/payments.html" %}
+{% elif section == "messages" %}{% include "dashboard/sections/messages.html" %}
+{% elif section == "history" %}{% include "dashboard/sections/history.html" %}{% endif %}
+</div>

@@ -1,4 +1,4 @@
-"""Everything on the owner dashboard, from a handful of queries.
+"""Building blocks for Today and More > Money: jobs, attention flags and money totals.
 
 Read-only: nothing here changes data. Times are in the business time zone
 (settings.TIME_ZONE), so "today" and "this month" roll over at local midnight.
@@ -14,17 +14,15 @@ from django.utils import timezone
 
 from apps.bookings.models import Booking
 from apps.bookings.services import availability, payment_terms
-from apps.bookings.services import requests as request_service
 from apps.catalogue.models import ItemVariant
 from apps.dashboard.services import stops as stop_service
 from apps.dashboard.services.format import dollars
 from apps.dashboard.services.money import MONEY, ZERO, with_money
-from apps.dashboard.services.status import SCHEDULED_STATUSES, status_style
+from apps.dashboard.services.status import SCHEDULED_STATUSES
 from apps.payments.models import Payment
 
 ZERO_DOLLARS = Decimal("0.00")
 OWED_STATUSES = (Booking.Status.DEPOSIT_PAID, Booking.Status.PAID)
-UPCOMING_DAYS = 7
 HOLD_WARNING = timedelta(hours=24)
 
 
@@ -63,38 +61,20 @@ class AttentionRow:
 
 
 @dataclass
-class UpcomingRow:
-    booking: Booking
-    label: str
-    tone: str
+class MoneySummary:
+    """The month's money for More > Money."""
 
-
-@dataclass
-class Dashboard:
-    today: object
-    now: datetime
-    greeting: str
-    summary: str
+    month_start: object
+    month_after: object
     received_month: Decimal
     still_owed: Decimal
     caution_held: Decimal
-    week_count: int
-    month_start: object
-    month_after: object
-    week_start: object
-    week_end: object
-    jobs: list
-    attention: list
-    customer_requests: list
-    expiring_holds: list
-    stock_short: list
-    upcoming: list
 
 
-def _payment_totals(month_start, month_end):
-    """Rental money received in the month, and caution money held, in one query."""
-    start, _ = day_bounds(month_start)
-    end, _ = day_bounds(month_end)
+def payment_totals(first_day, day_after):
+    """Rental money received from first_day up to day_after, and caution held now, in one query."""
+    start, _ = day_bounds(first_day)
+    end, _ = day_bounds(day_after)
     rental_net = F("amount") - Least(F("refunded_amount"), F("amount"))
     caution_net = F("caution_amount") - Greatest(F("refunded_amount") - F("amount"), ZERO)
     received = Q(kind__in=Payment.RENTAL_KINDS) & Q(
@@ -114,27 +94,43 @@ def _payment_totals(month_start, month_end):
     return totals["received"] or ZERO_DOLLARS, caution_held
 
 
-def _still_owed(today):
+def still_owed(today):
     """What upcoming confirmed bookings still owe on their rental totals."""
     upcoming = with_money(Booking.objects.filter(event_date__gte=today, status__in=OWED_STATUSES))
     return upcoming.aggregate(owed=Sum("m_balance", output_field=MONEY))["owed"] or ZERO_DOLLARS
 
 
-def _attention_reason(booking, short_ids):
-    """Why a booking needs attention, where the data says so."""
+ATTENTION_REASONS = {
+    "mismatch": "Stripe charged a different amount. Resolve it.",
+    "failed_refund": "Refund failed at Stripe. Check and resend.",
+    "stock": "Stock short after a damage report.",
+    "override": "Delivered with an override note. Check it.",
+    "tax": "Tax exemption requested. Verify certificate.",
+    "overdue": "Balance unpaid after its due date. Follow up.",
+    "other": "Needs a look.",
+}
+
+
+def attention_kind(booking, short_ids):
+    """Which kind of problem a flagged booking has, where the data says so."""
     if booking.has_mismatch:
-        return "Stripe charged a different amount. Resolve it."
+        return "mismatch"
     if booking.has_failed_refund:
-        return "Refund failed at Stripe. Check and resend."
+        return "failed_refund"
     if booking.pk in short_ids:
-        return "Stock short after a damage report."
+        return "stock"
     if booking.delivery_override_note:
-        return "Delivered with an override note. Check it."
+        return "override"
     if booking.tax_exempt_requested and not booking.tax_exempt:
-        return "Tax exemption requested. Verify certificate."
+        return "tax"
     if payment_terms.is_overdue(booking):
-        return "Balance unpaid after its due date. Follow up."
-    return "Needs a look."
+        return "overdue"
+    return "other"
+
+
+def _attention_reason(booking, short_ids):
+    """Why a booking needs attention, in a short sentence."""
+    return ATTENTION_REASONS[attention_kind(booking, short_ids)]
 
 
 REFUND_KINDS = (
@@ -178,7 +174,8 @@ def attention_rows(now=None):
 def flagged_bookings(now):
     """Bookings that need attention, or whose hold lapses within 24 hours, oldest first."""
     return list(
-        Booking.objects.annotate(
+        with_money(Booking.objects.all())
+        .annotate(
             has_mismatch=Exists(
                 Payment.objects.filter(
                     booking=OuterRef("pk"),
@@ -206,74 +203,39 @@ def flagged_bookings(now):
     )
 
 
-def build(now=None):
-    """Gather the dashboard for the moment now."""
-    now = now or timezone.now()
-    today = timezone.localdate(now)
-    week_start = today - timedelta(days=today.weekday())
-    week_end = week_start + timedelta(days=6)
-    month_start, month_end = month_bounds(today)
-    window_start = min(week_start, today)
-    window_end = max(week_end, today + timedelta(days=UPCOMING_DAYS))
-
-    received, caution_held = _payment_totals(month_start, month_end)
-    still_owed = _still_owed(today)
-
-    window = list(
+def window_bookings(first_day, last_day):
+    """Scheduled bookings with an event or pickup between the two days, with their money."""
+    return list(
         with_money(
-            Booking.objects.filter(status__in=(*SCHEDULED_STATUSES,)).filter(
-                Q(event_date__range=(window_start, window_end))
-                | Q(pickup_date__range=(window_start, window_end))
+            Booking.objects.filter(status__in=SCHEDULED_STATUSES).filter(
+                Q(event_date__range=(first_day, last_day))
+                | Q(pickup_date__range=(first_day, last_day))
             )
         ).order_by("event_date", "pk")
     )
-    live = [b for b in window if is_live(b, now)]
 
+
+def jobs_on(day, bookings):
+    """The day's deliveries and pickups, in time order, with city and status tags."""
     cities = stop_service.CityLookup()
-    jobs = [
+    return [
         JobRow(stop=stop, city=cities.city(stop.booking), tags=job_tags(stop))
-        for stop in stop_service.stops_on(today, window)
+        for stop in stop_service.stops_on(day, bookings)
     ]
-    deliveries = sum(1 for job in jobs if job.stop.is_delivery)
-    pickups = len(jobs) - deliveries
-    on_site = {job.stop.booking.pk: job.stop.booking.m_balance for job in jobs if not job.stop.done}
-    to_collect = sum((balance for balance in on_site.values() if balance > 0), ZERO_DOLLARS)
 
-    flagged = flagged_bookings(now)
-    needing = [b for b in flagged if b.needs_attention]
-    expiring = sorted(
-        (b for b in flagged if b.status == Booking.Status.HELD and b.hold_expires_at),
-        key=lambda b: b.hold_expires_at,
-    )
-    short = short_bookings(today)
-    short_ids = {b.pk for b in short}
 
-    upcoming = [
-        UpcomingRow(b, *status_style(b.status))
-        for b in live
-        if today < b.event_date <= today + timedelta(days=UPCOMING_DAYS)
-    ][:10]
-    week_count = sum(1 for b in live if week_start <= b.event_date <= week_end)
-
-    return Dashboard(
-        today=today,
-        now=now,
-        greeting=greeting(now),
-        summary=_summary(deliveries, pickups, to_collect),
-        received_month=received,
-        still_owed=still_owed,
-        caution_held=caution_held,
-        week_count=week_count,
+def money_summary(now=None):
+    """Money received this month, still owed on upcoming bookings, and caution held."""
+    now = now or timezone.now()
+    today = timezone.localdate(now)
+    month_start, month_after = month_bounds(today)
+    received, caution_held = payment_totals(month_start, month_after)
+    return MoneySummary(
         month_start=month_start,
-        month_after=month_end,
-        week_start=week_start,
-        week_end=week_end,
-        jobs=jobs,
-        attention=[AttentionRow(b, _attention_reason(b, short_ids)) for b in needing],
-        customer_requests=request_service.open_requests(),
-        expiring_holds=expiring,
-        stock_short=short,
-        upcoming=upcoming,
+        month_after=month_after,
+        received_month=received,
+        still_owed=still_owed(today),
+        caution_held=caution_held,
     )
 
 
@@ -284,8 +246,12 @@ def is_live(booking, now):
     return bool(booking.hold_expires_at and booking.hold_expires_at > now)
 
 
-def _summary(deliveries, pickups, to_collect):
+def day_summary(jobs):
     """The one-line summary under the greeting."""
+    deliveries = sum(1 for job in jobs if job.stop.is_delivery)
+    pickups = len(jobs) - deliveries
+    on_site = {job.stop.booking.pk: job.stop.booking.m_balance for job in jobs if not job.stop.done}
+    to_collect = sum((balance for balance in on_site.values() if balance > 0), ZERO_DOLLARS)
     if not deliveries and not pickups:
         return "No deliveries or pickups today."
     delivery_words = "1 delivery" if deliveries == 1 else f"{deliveries} deliveries"

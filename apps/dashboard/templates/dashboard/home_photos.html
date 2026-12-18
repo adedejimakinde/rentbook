@@ -1,0 +1,13 @@
+{% extends "dashboard/_sub_page.html" %}
+{% load core_tags catalogue_media %}
+{% block content %}
+<ul class="grid grid-cols-2 gap-3 md:grid-cols-3" role="list">
+  {% for label, image in spots %}
+  <li class="app-card overflow-hidden">
+    <span class="block aspect-[4/3] bg-surface-soft">{% if image %}{% picture image name=label alt="" sizes="(min-width: 768px) 30vw, 45vw" ratio="4/3" fit="cover" %}{% else %}<span class="flex h-full items-center justify-center text-ink-muted" aria-hidden="true">{% icon "image" 28 stroke=1.6 %}</span>{% endif %}</span>
+    <span class="block p-3"><span class="app-row-title !text-[14px]">{{ label|cut:"Home hero: " }}</span><span class="app-row-text">{% if image %}{% if "Home hero" in label %}Home page{% else %}About page{% endif %}{% else %}No photo yet{% endif %}</span></span>
+  </li>
+  {% endfor %}
+</ul>
+<p class="app-sub mt-3 px-1">Photos are resized for phones automatically. Use wide photos, at least 1600 pixels across.</p>
+{% endblock %}

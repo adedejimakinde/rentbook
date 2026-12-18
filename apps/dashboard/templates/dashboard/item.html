@@ -1,0 +1,65 @@
+{% extends "dashboard/base.html" %}
+{% load core_tags dash catalogue_media %}
+{% block title %}{{ item.name }}{% endblock %}
+{% block head %}{% url 'dashboard:items' as back %}{% include "dashboard/_page_header.html" with title=item.name sub=item.category.name back=back back_label="Items" %}{% endblock %}
+{% block content %}
+<section class="app-card app-switch-row" aria-label="Show on the website">
+  <span class="min-w-0"><span class="app-row-title">Show on the website</span><span class="app-row-text">Off hides it from the catalogue. Bookings already made keep it.</span></span>
+  {% include "dashboard/_item_switch.html" %}
+</section>
+
+<section class="app-section" aria-labelledby="photos-heading">
+  <h2 id="photos-heading" class="app-section-title"><span>Photos ({{ photos|length }})</span></h2>
+  {% if photos %}
+  <ul class="grid grid-cols-2 gap-3 md:grid-cols-3 lg:grid-cols-4" role="list">
+    {% for photo in photos %}
+    <li class="app-card flex flex-col gap-2 p-2">
+      <span class="relative block overflow-hidden rounded-[12px] bg-surface-soft">{% picture photo name=item.name sizes="(min-width: 1024px) 22vw, 45vw" ratio="1/1" fit=item.image_fit %}
+        {% if photo.is_primary %}<span class="badge badge-brand absolute left-2 top-2">Main photo</span>{% endif %}
+        {% if not photo.renditions_ready %}<span class="absolute inset-x-2 bottom-2 rounded-pill bg-ink/75 px-2 py-1 text-center text-caption font-bold text-white">Processing</span>{% endif %}
+      </span>
+      {% if can_change %}
+      {% if not photo.is_primary %}<form method="post" action="{% url 'dashboard:item_photo_action' item.pk photo.pk 'primary' %}">{% csrf_token %}<button type="submit" class="btn btn-quiet btn-sm btn-block px-2">Set as main<span class="sr-only"> photo {{ forloop.counter }}</span></button></form>{% endif %}
+      <form method="post" action="{% url 'dashboard:item_photo_action' item.pk photo.pk 'delete' %}" data-confirm="Delete this photo?" data-confirm-note="It is removed from the website straight away." data-confirm-yes="Delete photo">{% csrf_token %}<button type="submit" class="btn btn-quiet btn-sm btn-block px-2 text-danger">{% icon "trash" 16 %}Delete<span class="sr-only"> photo {{ forloop.counter }}</span></button></form>
+      {% endif %}
+    </li>
+    {% endfor %}
+  </ul>
+  {% else %}<div class="app-card app-empty"><span class="app-empty-icon app-empty-icon-muted" aria-hidden="true">{% icon "image" 24 stroke=1.8 %}</span><p class="app-empty-title">No photos yet</p><p class="app-empty-text">Items with a photo get far more bookings. Add one below.</p></div>{% endif %}
+  {% if can_change %}
+  <form method="post" enctype="multipart/form-data" class="app-card mt-3 space-y-3 p-4">
+    {% csrf_token %}<input type="hidden" name="form" value="photos">
+    <label for="{{ form.photos.id_for_label }}" class="label">{{ form.photos.label }}</label>
+    <input type="file" name="photos" id="{{ form.photos.id_for_label }}" accept="image/*" multiple required class="input !h-auto py-2.5"{% if form.photos.errors %} aria-invalid="true" aria-describedby="photos-error"{% endif %}>
+    <p class="text-small text-ink-muted">{{ form.photos.help_text }}</p>
+    {% for error in form.photos.errors %}<p id="photos-error" role="alert" class="field-error">{{ error }}</p>{% endfor %}
+    <button type="submit" class="btn btn-quiet btn-sm">{% icon "plus" 16 %}Upload photos</button>
+  </form>
+  {% endif %}
+</section>
+
+<form method="post" class="app-section" aria-labelledby="prices-heading">
+  {% csrf_token %}<input type="hidden" name="form" value="prices">
+  <h2 id="prices-heading" class="app-section-title"><span>Prices, options and quantity</span></h2>
+  {% if prices.non_field_errors or options.non_form_errors %}<p role="alert" class="alert alert-danger mb-2">{{ prices.non_field_errors|join:" " }}{{ options.non_form_errors|join:" " }}</p>{% endif %}
+  <div class="app-card">
+    {% for field in prices %}{% include "dashboard/_field.html" %}{% endfor %}
+  </div>
+  {{ options.management_form }}
+  {% for option in options %}
+  <fieldset class="app-card mt-3">
+    <legend class="sr-only">Option {{ forloop.counter }}: {{ option.instance.name }}</legend>
+    {% for hidden in option.hidden_fields %}{{ hidden }}{% endfor %}
+    {% if option.non_field_errors %}<p role="alert" class="alert alert-danger m-3">{{ option.non_field_errors|join:" " }}</p>{% endif %}
+    {% for field in option.visible_fields %}{% include "dashboard/_field.html" %}{% endfor %}
+  </fieldset>
+  {% endfor %}
+  {% if can_change %}<button type="submit" class="btn btn-brand btn-lg btn-block mt-4 sm:w-auto">Save prices and options</button>{% endif %}
+</form>
+
+<nav class="app-section app-card app-list" aria-label="More about this item">
+  <a href="{% url 'admin:catalogue_item_change' item.pk %}" class="app-row"><span class="app-icon" aria-hidden="true">{% icon "settings" 18 %}</span><span class="app-row-main"><span class="app-row-title">All details</span><span class="app-row-text">Description, what's included, specs, photo style, add or remove options</span></span><span class="app-chevron" aria-hidden="true">{% icon "chevron-right" 18 %}</span></a>
+  <a href="{{ item.get_absolute_url }}" class="app-row" target="_blank" rel="noopener"><span class="app-icon" aria-hidden="true">{% icon "arrow-right" 18 %}</span><span class="app-row-main"><span class="app-row-title">See it on the website</span></span><span class="app-chevron" aria-hidden="true">{% icon "chevron-right" 18 %}</span></a>
+  {% if perms.inventory.view_stockadjustment %}<a href="{% url 'admin:inventory_stockadjustment_changelist' %}?q={{ item.name|urlencode }}" class="app-row"><span class="app-icon" aria-hidden="true">{% icon "history" 18 %}</span><span class="app-row-main"><span class="app-row-title">Damage and repairs</span><span class="app-row-text">Units out of service</span></span><span class="app-chevron" aria-hidden="true">{% icon "chevron-right" 18 %}</span></a>{% endif %}
+</nav>
+{% endblock %}

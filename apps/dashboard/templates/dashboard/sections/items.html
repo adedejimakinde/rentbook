@@ -1,0 +1,24 @@
+{% load core_tags dash %}<section class="app-section" aria-labelledby="items-heading">
+  <h2 id="items-heading" class="app-section-title"><span>Items</span></h2>
+  {% if item_rows or package_rows %}
+  <ul class="app-card app-list" role="list">
+    {% for row in package_rows %}
+    <li class="app-row"><span class="app-icon app-icon-brand" aria-hidden="true">{% icon "box" 18 %}</span><span class="app-row-main"><span class="app-row-title">{{ row.quantity }} × {{ row.name }}</span><span class="app-row-text">Package{% if show_money %} · {{ row.price|dollars }} each{% endif %}</span></span>{% if show_money %}<span class="app-row-end app-row-value">{{ row.amount|dollars }}</span>{% endif %}</li>
+    {% endfor %}
+    {% for row in item_rows %}
+    <li class="app-row"><span class="app-icon" aria-hidden="true">{% icon "grid" 18 %}</span><span class="app-row-main"><span class="app-row-title">{{ row.quantity }} × {{ row.name }}</span><span class="app-row-text">{% if row.in_package %}{{ row.in_package }} in a package{% if show_money %} · {% endif %}{% endif %}{% if show_money %}{{ row.price|dollars }} each{% endif %}</span></span>{% if show_money %}<span class="app-row-end app-row-value">{{ row.amount|dollars }}</span>{% endif %}</li>
+    {% endfor %}
+  </ul>
+  {% if show_money %}
+  <div class="app-card mt-3 py-1">
+    {% if booking.delivery_fee %}<div class="app-sum"><span>Delivery</span><span>{{ booking.delivery_fee|dollars }}</span></div>{% endif %}
+    {% if booking.setup_fee %}<div class="app-sum"><span>Setup</span><span>{{ booking.setup_fee|dollars }}</span></div>{% endif %}
+    {% if booking.discount %}<div class="app-sum"><span>Discount</span><span class="text-success">−{{ booking.discount|dollars }}</span></div>{% endif %}
+    {% if booking.tax %}<div class="app-sum"><span>Sales tax</span><span>{{ booking.tax|dollars }}</span></div>{% endif %}
+    <div class="app-sum app-sum-total"><span>Total</span><span>{{ booking.m_total|dollars }}</span></div>
+  </div>
+  {% endif %}
+  {% else %}
+  <div class="app-card app-empty"><span class="app-empty-icon app-empty-icon-muted" aria-hidden="true">{% icon "grid" 24 stroke=1.8 %}</span><p class="app-empty-title">No items on this booking</p><p class="app-empty-text">Add items with Actions, then Change an item or Edit all details.</p></div>
+  {% endif %}
+</section>

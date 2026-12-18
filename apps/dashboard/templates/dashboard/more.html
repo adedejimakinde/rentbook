@@ -1,0 +1,21 @@
+{% extends "dashboard/base.html" %}
+{% load core_tags %}
+{% block title %}More{% endblock %}
+{% block head %}{% include "dashboard/_page_header.html" with title="More" sub="Settings, your website, messages, people and money." %}{% endblock %}
+{% block content %}
+<div class="grid grid-cols-1 gap-x-6 lg:grid-cols-2 lg:items-start">
+{% for group in groups %}
+<section class="app-section" aria-labelledby="more-{{ forloop.counter }}">
+  <h2 id="more-{{ forloop.counter }}" class="app-section-title"><span>{{ group.title }}</span></h2>
+  <ul class="app-card app-list" role="list">
+    {% for link in group.links %}
+    <li><a href="{{ link.url }}" class="app-row"><span class="app-icon" aria-hidden="true">{% icon link.icon 18 stroke=1.9 %}</span><span class="app-row-main"><span class="app-row-title">{{ link.label }}</span><span class="app-row-text">{{ link.hint }}</span></span><span class="app-chevron" aria-hidden="true">{% icon "chevron-right" 18 %}</span></a></li>
+    {% endfor %}
+  </ul>
+</section>
+{% endfor %}
+<section class="app-section md:hidden" aria-label="Account">
+  <form method="post" action="{% url 'admin:logout' %}" class="app-card">{% csrf_token %}<button type="submit" class="app-row w-full text-left"><span class="app-icon" aria-hidden="true">{% icon "log-out" 18 stroke=1.9 %}</span><span class="app-row-main"><span class="app-row-title">Log out</span><span class="app-row-text">Signed in as {{ request.user.get_full_name|default:request.user.get_username }}</span></span></button></form>
+</section>
+</div>
+{% endblock %}

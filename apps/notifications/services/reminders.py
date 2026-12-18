@@ -123,3 +123,15 @@ def resend_last(booking):
         return None
     dispatch.queue(booking, last.kind, f"resend-{uuid.uuid4().hex[:12]}")
     return last.kind
+
+
+def send_balance_link(booking):
+    """Send the balance reminder, with its pay link, now. False when nothing is owed.
+
+    For staff on the booking screen: it ignores the reminder's switch but still
+    honours consent, opt-outs and quiet hours, like resend_last.
+    """
+    if not messages.still_applies("balance_due", booking):
+        return False
+    dispatch.queue(booking, "balance_due", f"staff-{uuid.uuid4().hex[:12]}")
+    return True
