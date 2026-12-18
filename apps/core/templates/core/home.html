@@ -107,13 +107,15 @@
 </section>
 {% endif %}
 
-<section class="section wrap reveal" aria-labelledby="wa-heading">
-  <div class="flex flex-col gap-3 rounded-md bg-success-tint px-4 py-5 sm:rounded-lg sm:px-6 sm:py-6 md:flex-row md:items-center md:justify-between md:gap-8 md:px-10 md:py-8">
+{% if instagram_url %}
+<section class="section wrap reveal" aria-labelledby="ig-heading">
+  <div class="flex flex-col gap-3 rounded-md bg-surface-tint px-4 py-5 sm:rounded-lg sm:px-6 sm:py-6 md:flex-row md:items-center md:justify-between md:gap-8 md:px-10 md:py-8">
     <div class="space-y-2">
-      <h2 id="wa-heading" class="t-h2">Planning something big?</h2>
-      <p class="max-w-[52ch] text-ink-muted">Send the date, headcount and venue. We'll tell you how many chairs, tables and linens you need.</p>
+      <h2 id="ig-heading" class="t-h2">See our latest setups</h2>
+      <p class="max-w-[52ch] text-ink-muted">Follow us on Instagram for real events, new rentals and offers.</p>
     </div>
-    <a href="https://wa.me/{{ whatsapp_number }}?text=Hi%2C%20I%27m%20planning%20an%20event%20in%20DFW" rel="noopener" class="btn btn-whatsapp btn-lg shrink-0 self-start md:self-center">{% icon "whatsapp" 18 %}Chat on WhatsApp</a>
+    <a href="{{ instagram_url }}" rel="noopener" class="btn btn-brand btn-lg shrink-0 self-start md:self-center">{% icon "instagram" 18 %}Follow us on Instagram</a>
   </div>
 </section>
+{% endif %}
 {% endblock %}

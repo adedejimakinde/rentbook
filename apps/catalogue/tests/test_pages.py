@@ -296,7 +296,8 @@ def test_catalogue_page_stays_within_ten_queries(client, event_date):
         ItemVariantFactory(item=item)
         ItemVariantFactory(item=item, name="Alt")
 
-    section_flags()  # shared cache, warm for every visitor after the first
+    section_flags()  # shared caches, warm for every visitor after the first
+    site_settings.get()
     url = f"/rentals/?date={event_date:%Y-%m-%d}"
     with CaptureQueriesContext(connection) as first:
         client.get(url)
