@@ -1,0 +1,14 @@
+{% extends "dashboard/base.html" %}
+{% load core_tags %}
+{% block title %}Items{% endblock %}
+{% block head %}<header class="app-head no-print">
+  <div class="staff-body">
+    <div class="flex items-end justify-between gap-2 pb-2 pt-[max(12px,env(safe-area-inset-top))]"><h1 class="app-title">Items</h1><a href="{% url 'dashboard:categories' %}" class="btn btn-quiet btn-sm">{% icon "list" 16 %}Categories</a></div>
+    <form method="get" action="{% url 'dashboard:items' %}" role="search" class="pb-2">
+      <label for="item-search" class="sr-only">Search items</label>
+      <span class="app-search">{% icon "search" 18 %}<input id="item-search" type="search" name="q" value="{{ query }}" placeholder="Search items or categories" autocomplete="off" enterkeyhint="search"
+        hx-get="{% url 'dashboard:items' %}" hx-trigger="input changed delay:300ms, search" hx-target="#item-results" hx-swap="outerHTML" hx-push-url="true" hx-indicator="#item-results"></span>
+    </form>
+  </div>
+</header>{% endblock %}
+{% block content %}{% include "dashboard/_item_results.html" %}{% endblock %}

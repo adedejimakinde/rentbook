@@ -270,8 +270,12 @@ UNFOLD = {
     },
     # The project stylesheet (design-system tokens and components), shared with the dashboard.
     "STYLES": [lambda request: _static("css/tailwind.css")],
-    # Every admin page: forms submit once, so a double click cannot save twice.
-    "SCRIPTS": [lambda request: _static("core/js/submit_once.js")],
+    # Every admin page: forms submit once, so a double click cannot save twice, and risky
+    # forms (refunds, cancellations) ask first.
+    "SCRIPTS": [
+        lambda request: _static("core/js/submit_once.js"),
+        lambda request: _static("dashboard/js/confirm.js"),
+    ],
 }
 
 # Text messages through Twilio. SMS goes only to customers who ticked the consent

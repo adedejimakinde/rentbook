@@ -1,0 +1,56 @@
+{% extends "dashboard/base.html" %}
+{% load core_tags dash %}
+{% block title %}Today{% endblock %}
+{% block head %}<header class="app-head no-print">
+  <div class="staff-body">
+    <div class="app-head-bar">
+      <span class="app-sub !mt-0 flex-1 font-semibold">{{ data.today|date:"l, F j" }}</span>
+      <a href="{% url 'dashboard:bookings' %}?focus=search" class="app-back !mr-[-10px] !ml-0" aria-label="Search bookings">{% icon "search" 22 stroke=2 %}</a>
+    </div>
+    <div class="pb-3">
+      <h1 class="app-title">{{ data.greeting }}, {{ first_name }}</h1>
+      <p class="app-sub">{{ data.summary }}</p>
+    </div>
+  </div>
+</header>{% endblock %}
+{% block content %}
+<div class="grid grid-cols-1 gap-x-6 lg:grid-cols-[minmax(0,1.15fr)_minmax(0,1fr)] lg:items-start">
+  <div class="min-w-0">
+    {% include "dashboard/_attention.html" %}
+  </div>
+  <div class="min-w-0">
+    <section class="app-section" aria-labelledby="jobs-heading">
+      <h2 id="jobs-heading" class="app-section-title"><span>Deliveries and pickups</span>{% if data.jobs %}<a href="{% url 'dashboard:crew' %}" class="staff-link">Full day{% icon "chevron-right" 16 stroke=2.5 %}</a>{% endif %}</h2>
+      <div class="app-card">
+        {% if data.jobs %}
+        <div class="px-4 py-1">
+          {% for job in data.jobs %}
+          <a href="{% url 'dashboard:booking' job.stop.booking.pk %}" class="tl-row">
+            <div class="tl-time"><span class="whitespace-nowrap">{{ job.stop.time_label }}</span><span class="kind-label text-ink-muted">{{ job.stop.kind_label }}</span></div>
+            <div class="tl-rail" aria-hidden="true"><span class="dot {% if job.stop.done %}dot-muted{% elif not job.stop.is_delivery %}dot-success{% endif %}"></span></div>
+            <div class="tl-body">
+              <span class="flex min-w-0 flex-col gap-0.5"><span class="text-[15px] font-bold [overflow-wrap:anywhere]">{{ job.stop.booking.customer_name }}</span><span class="text-small font-medium text-ink-muted">{{ job.city|default:"City not set" }}</span></span>
+              {% with tag=job.tags.0 %}{% if tag %}<span class="badge badge-{{ tag.1 }} flex-none self-start">{{ tag.0 }}</span>{% endif %}{% endwith %}
+            </div>
+          </a>
+          {% endfor %}
+        </div>
+        {% else %}
+        <div class="app-empty"><span class="app-empty-icon app-empty-icon-muted" aria-hidden="true">{% icon "truck" 24 stroke=1.8 %}</span><p class="app-empty-title">No deliveries or pickups today</p><p class="app-empty-text">Enjoy the quiet. Tomorrow's runs show here from midnight.</p></div>
+        {% endif %}
+      </div>
+    </section>
+
+    <section class="app-section" aria-labelledby="week-heading">
+      <h2 id="week-heading" class="app-section-title"><span>This week</span><span class="font-semibold">{{ data.week.start|date:"M j" }} – {{ data.week.end|date:"M j" }}</span></h2>
+      <div class="app-card app-stats overflow-hidden">
+        <a href="{% url 'dashboard:calendar' %}?view=week" class="app-stat"><span class="app-stat-value">{{ data.week.bookings }}</span><span class="app-stat-label">Bookings</span></a>
+        {% if show_money %}
+        <a href="{% url 'dashboard:money' %}" class="app-stat"><span class="app-stat-value text-success">{{ data.week.received|dollars }}</span><span class="app-stat-label">Money received</span></a>
+        <a href="{% url 'dashboard:bookings' %}?filter=unpaid" class="app-stat"><span class="app-stat-value {% if data.week.balance_due %}text-danger{% endif %}">{{ data.week.balance_due|dollars }}</span><span class="app-stat-label">Balance due</span></a>
+        {% endif %}
+      </div>
+    </section>
+  </div>
+</div>
+{% endblock %}

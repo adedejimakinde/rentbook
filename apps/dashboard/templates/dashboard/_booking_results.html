@@ -1,0 +1,37 @@
+{% load core_tags dash %}<div id="booking-results" class="app-loading">
+  <nav class="app-chips pb-1 pt-1" aria-label="Show bookings">
+    {% for chip in data.chips %}<a href="?filter={{ chip.key }}" hx-get="?filter={{ chip.key }}" hx-target="#booking-results" hx-swap="outerHTML" hx-push-url="true" class="chip"{% if chip.active %} aria-current="page"{% endif %}>{{ chip.label }}{% if chip.count %}<span class="chip-count" aria-label="{{ chip.count }} bookings">{{ chip.count }}</span>{% endif %}</a>{% endfor %}
+  </nav>
+  {% if data.query %}<p class="app-sub mb-2 px-1">{{ data.page.paginator.count }} result{{ data.page.paginator.count|pluralize }} for &ldquo;{{ data.query }}&rdquo; · <a href="{% url 'dashboard:bookings' %}" class="inline-flex min-h-11 items-center px-1 font-bold text-brand">Clear</a></p>{% endif %}
+  {% if data.cards %}
+  <ul class="app-card app-list mt-2" role="list">
+    {% for card in data.cards %}{% with b=card.booking %}
+    <li><a href="{% url 'dashboard:booking' b.pk %}" class="app-row">
+      <span class="date-tile !h-[46px] !w-[44px] !rounded-[12px] !bg-surface-soft" aria-hidden="true"><span class="text-caption uppercase leading-none text-ink-muted">{{ b.event_date|date:"M" }}</span><span class="text-[17px] leading-5">{{ b.event_date|date:"j" }}</span></span>
+      <span class="app-row-main">
+        <span class="app-row-title">{{ b.customer_name }}</span>
+        <span class="app-row-text">#{{ b.pk }} · {{ b.event_date|date:"D, M j" }}{% if b.city %} · {{ b.city }}{% endif %}</span>
+      </span>
+      <span class="app-row-end flex flex-col items-end gap-1">
+        {% if show_money %}<span class="app-row-value">{{ b.m_total|dollars }}</span>{% endif %}
+        <span class="badge badge-{{ card.tone }}">{{ card.label }}</span>
+      </span>
+    </a></li>
+    {% endwith %}{% endfor %}
+  </ul>
+  {% if data.page.has_other_pages %}
+  <nav class="mt-3 flex items-center justify-between gap-2" aria-label="Pages">
+    {% if data.page.has_previous %}<a href="?{% if data.query %}q={{ data.query|urlencode }}{% else %}filter={{ data.active }}{% endif %}&amp;page={{ data.page.previous_page_number }}" class="btn btn-quiet btn-sm">{% icon "chevron-left" 16 stroke=2.5 %}Newer</a>{% else %}<span></span>{% endif %}
+    <span class="app-sub">Page {{ data.page.number }} of {{ data.page.paginator.num_pages }}</span>
+    {% if data.page.has_next %}<a href="?{% if data.query %}q={{ data.query|urlencode }}{% else %}filter={{ data.active }}{% endif %}&amp;page={{ data.page.next_page_number }}" class="btn btn-quiet btn-sm">More{% icon "chevron-right" 16 stroke=2.5 %}</a>{% else %}<span></span>{% endif %}
+  </nav>
+  {% endif %}
+  {% else %}
+  <div class="app-card app-empty mt-2">
+    <span class="app-empty-icon{% if data.active != 'attention' and data.active != 'unpaid' %} app-empty-icon-muted{% endif %}" aria-hidden="true">{% if data.active == "attention" or data.active == "unpaid" %}{% icon "check" 26 stroke=2.2 %}{% else %}{% icon "calendar" 24 stroke=1.8 %}{% endif %}</span>
+    <p class="app-empty-title">{{ data.empty_title }}</p>
+    <p class="app-empty-text">{{ data.empty_text }}</p>
+    {% if data.query %}<a href="{% url 'dashboard:bookings' %}" class="btn btn-quiet btn-sm mt-2">Show upcoming</a>{% endif %}
+  </div>
+  {% endif %}
+</div>

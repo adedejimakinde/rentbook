@@ -1,0 +1,5 @@
+{% load core_tags %}{% if rows %}<ul class="app-card app-list" role="list">
+  {% for row in rows %}
+  <li><a href="{{ row.url }}" class="app-row"><span class="app-row-main"><span class="app-row-title">{{ row.title }}</span>{% if row.text %}<span class="app-row-text">{{ row.text }}</span>{% endif %}</span>{% if row.value or row.badge %}<span class="app-row-end flex flex-col items-end gap-1">{% if row.value %}<span class="app-row-value">{{ row.value }}</span>{% endif %}{% if row.badge %}<span class="badge badge-{{ row.tone }}">{{ row.badge }}</span>{% endif %}</span>{% endif %}<span class="app-chevron" aria-hidden="true">{% icon "chevron-right" 18 %}</span></a></li>
+  {% endfor %}
+</ul>{% else %}<div class="app-card app-empty"><span class="app-empty-icon app-empty-icon-muted" aria-hidden="true">{% icon "list" 24 stroke=1.8 %}</span><p class="app-empty-title">{{ empty_title }}</p><p class="app-empty-text">{{ empty_text }}</p>{% if action_url %}<a href="{{ action_url }}" class="btn btn-brand btn-sm mt-2">{{ action_label }}</a>{% endif %}</div>{% endif %}

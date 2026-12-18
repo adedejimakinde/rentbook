@@ -1,0 +1,25 @@
+{% extends "dashboard/_sub_page.html" %}
+{% load core_tags dash %}
+{% block content %}
+<section class="app-section !mt-0" aria-labelledby="month-heading">
+  <h2 id="month-heading" class="app-section-title"><span>{{ summary.month_start|date:"F Y" }}</span></h2>
+  <div class="app-card app-stats overflow-hidden">
+    <a href="{% url 'admin:payments_payment_changelist' %}?received_at__gte={{ summary.month_start|date:'Y-m-d' }}&amp;received_at__lt={{ summary.month_after|date:'Y-m-d' }}" class="app-stat"><span class="app-stat-value text-success">{{ summary.received_month|dollars }}</span><span class="app-stat-label">Money received</span></a>
+    <a href="{{ bookings_url }}?filter=unpaid" class="app-stat"><span class="app-stat-value {% if summary.still_owed %}text-danger{% endif %}">{{ summary.still_owed|dollars }}</span><span class="app-stat-label">Still to collect</span></a>
+    <div class="app-stat"><span class="app-stat-value">{{ summary.caution_held|dollars }}</span><span class="app-stat-label">Caution deposits held</span></div>
+  </div>
+</section>
+{% if counts.unmatched or counts.mismatched %}
+<p class="alert alert-warning mt-3">{% if counts.mismatched %}{{ counts.mismatched }} payment{{ counts.mismatched|pluralize }} charged a different amount. {% endif %}{% if counts.unmatched %}{{ counts.unmatched }} Stripe event{{ counts.unmatched|pluralize }} matched no booking. {% endif %}Check Reconciliation below.</p>
+{% endif %}
+<section class="app-section" aria-labelledby="ledger-heading">
+  <h2 id="ledger-heading" class="app-section-title"><span>Records</span></h2>
+  <ul class="app-card app-list" role="list">
+    {% for label, url, hint, icon in links %}<li><a href="{{ url }}" class="app-row"><span class="app-icon" aria-hidden="true">{% icon icon 18 stroke=1.9 %}</span><span class="app-row-main"><span class="app-row-title">{{ label }}</span><span class="app-row-text">{{ hint }}</span></span><span class="app-chevron" aria-hidden="true">{% icon "chevron-right" 18 %}</span></a></li>{% endfor %}
+  </ul>
+</section>
+<section class="app-section" aria-labelledby="recent-heading">
+  <h2 id="recent-heading" class="app-section-title"><span>Latest payments</span></h2>
+  {% include "dashboard/_rows.html" with rows=payments empty_title="No payments yet" empty_text="Payments show here as customers pay." action_url="" %}
+</section>
+{% endblock %}

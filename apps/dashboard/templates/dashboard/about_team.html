@@ -1,0 +1,16 @@
+{% extends "dashboard/_sub_page.html" %}
+{% block content %}
+{% if form %}
+<form method="post" class="app-section" aria-labelledby="founder-heading">
+  {% csrf_token %}
+  <h2 id="founder-heading" class="app-section-title"><span>Founder</span></h2>
+  <div class="app-card">{% for field in form %}{% include "dashboard/_field.html" %}{% endfor %}</div>
+  {% if can_change %}<button type="submit" class="btn btn-quiet btn-sm mt-3">Save founder name</button>{% endif %}
+</form>
+{% endif %}
+<section class="app-section" aria-labelledby="team-heading">
+  <h2 id="team-heading" class="app-section-title"><span>Team</span></h2>
+  {% include "dashboard/_rows.html" with rows=team empty_title="No team members yet" empty_text="Add the people customers meet on event day." %}
+</section>
+{% if switch_groups %}{% include "dashboard/_switches.html" %}{% endif %}
+{% endblock %}

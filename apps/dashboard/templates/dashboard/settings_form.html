@@ -1,0 +1,10 @@
+{% extends "dashboard/_sub_page.html" %}
+{% block content %}
+{% if not can_change %}<p class="alert alert-warning">Only the owner can change these.</p>{% endif %}
+<form method="post" class="app-section">
+  {% csrf_token %}
+  {% if form.non_field_errors %}<p role="alert" class="alert alert-danger mb-2">{{ form.non_field_errors|join:" " }}</p>{% endif %}
+  <div class="app-card">{% for field in form %}{% include "dashboard/_field.html" %}{% endfor %}</div>
+  {% if can_change %}<button type="submit" class="btn btn-brand btn-lg btn-block mt-4 sm:w-auto">Save changes</button>{% endif %}
+</form>
+{% endblock %}

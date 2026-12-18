@@ -1,7 +1,8 @@
 """Browser checks for the staff screens at phone widths (320, 360, 390, 412 and 430px).
 
-The dashboard, the crew schedule and the calendar are loaded as the owner and as crew with
-very long names, addresses and notes. They must not scroll sideways, tap targets must be at
+Every staff screen (Today, Bookings, a booking's sections, Calendar, Items, More and its
+sub-pages) is loaded as the owner, and the screens crew can open as crew, with very long
+names, addresses and notes. They must not scroll sideways, tap targets must be at
 least 44px, and text must be 12px or larger with WCAG AA contrast (``tests/text_audit.py``).
 Needs the Python Playwright package and Chromium; skipped with the reason shown where those
 are missing.
@@ -13,7 +14,9 @@ import re
 import pytest
 from django.urls import reverse
 
+from apps.bookings.models import Booking
 from apps.catalogue.models import Item
+from apps.dashboard.services import booking_detail
 from tests.text_audit import audit_text
 
 sync_api = pytest.importorskip("playwright.sync_api", reason="Python Playwright is not installed")
@@ -54,16 +57,60 @@ def open_page(browser, base, session, width, **options):
     return context, context.new_page()
 
 
+MORE_PAGES = (
+    "more",
+    "settings_site",
+    "settings_payment_plan",
+    "delivery_areas",
+    "promo_codes",
+    "packages",
+    "home_photos",
+    "about_team",
+    "contacts",
+    "messages",
+    "people",
+    "money",
+    "help",
+)
+
+
+def owner_paths(today):
+    """Every staff screen the owner opens, sections and views included."""
+    booking = reverse("dashboard:booking", args=[Booking.objects.first().pk])
+    return [
+        reverse("admin:index"),
+        reverse("dashboard:bookings"),
+        reverse("dashboard:bookings") + "?filter=attention",
+        reverse("dashboard:bookings") + "?q=nobody",
+        *(f"{booking}?section={section}" for section in booking_detail.SECTIONS),
+        reverse("dashboard:calendar"),
+        reverse("dashboard:calendar") + "?view=week",
+        reverse("dashboard:crew_day", args=[today.isoformat()]),
+        reverse("dashboard:items"),
+        reverse("dashboard:item", args=[Item.objects.first().pk]),
+        reverse("dashboard:categories"),
+        *(reverse(f"dashboard:{name}") for name in MORE_PAGES),
+    ]
+
+
+def crew_paths(today):
+    """The screens crew can open."""
+    booking = reverse("dashboard:booking", args=[Booking.objects.first().pk])
+    return [
+        reverse("dashboard:crew"),
+        reverse("dashboard:crew_day", args=[today.isoformat()]),
+        reverse("dashboard:bookings"),
+        booking,
+        f"{booking}?section=delivery",
+        reverse("dashboard:more"),
+        reverse("dashboard:help"),
+    ]
+
+
 def staff_checks(owner_session, crew_session, today):
     """(session, path) for every staff screen."""
-    crew_path = reverse("dashboard:crew_day", args=[today.isoformat()])
-    return [
-        (owner_session, reverse("admin:index")),
-        (owner_session, reverse("dashboard:calendar")),
-        (owner_session, crew_path),
-        (crew_session, crew_path),
-        (owner_session, reverse("dashboard:photo_items")),
-        (owner_session, reverse("dashboard:item_photos", args=[Item.objects.first().pk])),
+    return [(owner_session, path) for path in owner_paths(today)] + [
+        (crew_session, path) for path in crew_paths(today)
     ]
 
 
@@ -83,18 +130,16 @@ def test_dashboard_and_crew_schedule_do_not_scroll_sideways(browser, staff_pages
 
 
 @pytest.mark.parametrize("width", WIDTHS)
-def test_tap_targets_are_at_least_44px_on_the_dashboard(browser, staff_pages, width):
-    base, owner_session, _, _ = staff_pages
-    context, page = open_page(browser, base, owner_session, width)
+def test_tap_targets_are_at_least_44px_on_every_staff_screen(browser, staff_pages, width):
+    base, owner_session, crew_session, today = staff_pages
     small = []
-    for path in (
-        reverse("admin:index"),
-        reverse("dashboard:item_photos", args=[Item.objects.first().pk]),
-    ):
-        page.goto(base + path, wait_until="load")
-        small += page.evaluate(SMALL_TARGETS_SCRIPT)
-    context.close()
-    allowed = [row for row in small if row[0] != "INPUT"]
+    for session, paths in ((owner_session, owner_paths(today)), (crew_session, crew_paths(today))):
+        context, page = open_page(browser, base, session, width)
+        for path in paths:
+            page.goto(base + path, wait_until="load")
+            small += [[path, *row] for row in page.evaluate(SMALL_TARGETS_SCRIPT)]
+        context.close()
+    allowed = [row for row in small if row[1] != "INPUT"]
     assert allowed == [], allowed
 
 

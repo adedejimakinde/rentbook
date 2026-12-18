@@ -1,0 +1,26 @@
+{% load core_tags dash %}<section class="app-section" aria-labelledby="payments-heading">
+  <h2 id="payments-heading" class="app-section-title"><span>Payments</span><span class="font-semibold">{% if booking.m_balance > 0 %}{{ booking.m_balance|dollars }} due{% else %}All paid{% endif %}</span></h2>
+  {% if payments %}
+  <ul class="app-card app-list" role="list">
+    {% for payment in payments %}
+    <li class="app-row">
+      <span class="app-icon {% if payment.status == 'failed' %}app-icon-danger{% elif payment.kind == 'rental_refund' or payment.kind == 'caution_refund' %}app-icon-warning{% else %}app-icon-success{% endif %}" aria-hidden="true">{% if payment.kind == 'rental_refund' or payment.kind == 'caution_refund' %}{% icon "refund" 18 %}{% else %}{% icon "dollar" 18 %}{% endif %}</span>
+      <span class="app-row-main"><span class="app-row-title">{{ payment.get_kind_display }}</span><span class="app-row-text">{{ payment.get_method_display|default:"Stripe" }} · {% firstof payment.received_at payment.created_at as when %}{{ when|date:"M j, g:i A" }}{% if payment.reference %} · {{ payment.reference }}{% endif %}</span></span>
+      <span class="app-row-end flex flex-col items-end gap-1"><span class="app-row-value">{{ payment.amount|dollars }}</span><span class="badge {% if payment.status == 'succeeded' %}badge-success{% elif payment.status == 'failed' %}badge-danger{% elif payment.status == 'pending' %}badge-warning{% else %}badge-muted{% endif %}">{{ payment.get_status_display }}</span></span>
+    </li>
+    {% endfor %}
+  </ul>
+  {% else %}
+  <div class="app-card app-empty"><span class="app-empty-icon app-empty-icon-muted" aria-hidden="true">{% icon "dollar" 24 stroke=1.8 %}</span><p class="app-empty-title">No payments yet</p><p class="app-empty-text">Send the customer a balance link, or record a Zelle, Cash App or bank payment from Actions.</p></div>
+  {% endif %}
+</section>
+<section class="app-section" aria-labelledby="invoices-heading">
+  <h2 id="invoices-heading" class="app-section-title"><span>Invoices and receipts</span></h2>
+  {% if invoices %}
+  <ul class="app-card app-list" role="list">
+    {% for invoice in invoices %}
+    <li><a href="{% url 'admin:invoices_invoice_pdf' invoice.pk %}" class="app-row"><span class="app-icon" aria-hidden="true">{% icon "download" 18 %}</span><span class="app-row-main"><span class="app-row-title">{{ invoice.get_kind_display }} {{ invoice.number }}</span><span class="app-row-text">{{ invoice.issued_at|date:"M j, Y" }} · PDF</span></span><span class="app-chevron" aria-hidden="true">{% icon "chevron-right" 18 %}</span></a></li>
+    {% endfor %}
+  </ul>
+  {% else %}<p class="app-card app-card-pad app-sub !mt-0">None yet. One is made when the booking is confirmed.</p>{% endif %}
+</section>

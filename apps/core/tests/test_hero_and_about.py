@@ -217,7 +217,7 @@ def test_the_owner_manages_the_team_from_the_dashboard(client):
     )
     assert response.status_code == 302
     assert TeamMember.objects.get().name == "Kemi"
-    assert "Team" in client.get(reverse("admin:index")).content.decode()
+    assert "Kemi" in client.get(reverse("dashboard:about_team")).content.decode()
 
 
 def test_public_copy_has_no_long_dashes(client):

@@ -1,4 +1,4 @@
-"""Query budgets with 200 bookings: the dashboard and crew schedule each stay under 15."""
+"""Query budgets with 200 bookings: every staff screen stays within 15 queries."""
 
 from datetime import timedelta
 from decimal import Decimal
@@ -134,6 +134,62 @@ def test_the_page_shows_real_data_not_an_empty_shell(busy):
     client = Client()
     client.force_login(staff("amara", "Owner"))
     html = client.get(reverse("admin:index")).content.decode()
-    assert "Today's jobs" in html
-    assert "Needs attention" in html
+    assert "Deliveries and pickups" in html
+    assert "Needs your attention" in html
     assert "Customer" in html
+
+
+def owner_client():
+    client = Client()
+    client.force_login(staff("amara", "Owner"))
+    return client
+
+
+@pytest.mark.parametrize("chip", ["upcoming", "today", "attention", "unpaid", "completed"])
+def test_every_bookings_chip_stays_within_budget(busy, chip):
+    assert count(owner_client(), "dashboard:bookings", filter=chip) <= BUDGET
+
+
+def test_bookings_search_stays_within_budget(busy):
+    client = owner_client()
+    for term in ("Customer 1", "469-555-0042", "#12"):
+        assert count(client, "dashboard:bookings", q=term) <= BUDGET, term
+
+
+@pytest.mark.parametrize(
+    "section", ["summary", "items", "delivery", "payments", "messages", "history"]
+)
+def test_every_booking_section_stays_within_budget(busy, section):
+    booking = Booking.objects.filter(status=S.PAID).first()
+    used = count(owner_client(), "dashboard:booking", booking.pk, section=section)
+    assert used <= BUDGET, used
+
+
+@pytest.mark.parametrize(
+    "name",
+    [
+        "dashboard:items",
+        "dashboard:categories",
+        "dashboard:more",
+        "dashboard:settings_site",
+        "dashboard:settings_payment_plan",
+        "dashboard:delivery_areas",
+        "dashboard:promo_codes",
+        "dashboard:packages",
+        "dashboard:home_photos",
+        "dashboard:about_team",
+        "dashboard:contacts",
+        "dashboard:messages",
+        "dashboard:people",
+        "dashboard:money",
+        "dashboard:help",
+    ],
+)
+def test_items_and_more_pages_stay_within_budget(busy, name):
+    used = count(owner_client(), name)
+    assert used <= BUDGET, (name, used)
+
+
+def test_an_item_page_stays_within_budget(busy):
+    item = ItemVariantFactory().item
+    assert count(owner_client(), "dashboard:item", item.pk) <= BUDGET

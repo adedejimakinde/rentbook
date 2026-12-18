@@ -1,0 +1,10 @@
+{% load core_tags %}<section class="app-section" aria-labelledby="history-heading">
+  <h2 id="history-heading" class="app-section-title"><span>History</span></h2>
+  {% if log %}
+  <ol class="app-card app-list" role="list">
+    {% for entry in log %}
+    <li class="app-row !items-start"><span class="app-icon" aria-hidden="true">{% icon "history" 18 %}</span><span class="app-row-main"><span class="app-row-title">{{ entry.get_action_label }}</span><span class="app-row-text">{{ entry.created_at|date:"M j, Y, g:i A" }} · {{ entry.by|default:"System" }}</span><span class="mt-1 block text-[14px] [overflow-wrap:anywhere]">{{ entry.note }}</span></span></li>
+    {% endfor %}
+  </ol>
+  {% else %}<div class="app-card app-empty"><span class="app-empty-icon app-empty-icon-muted" aria-hidden="true">{% icon "history" 24 stroke=1.8 %}</span><p class="app-empty-title">Nothing logged yet</p><p class="app-empty-text">Resolved problems, overdue balances and customer requests are kept here.</p></div>{% endif %}
+</section>

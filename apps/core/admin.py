@@ -55,13 +55,6 @@ class TeamMemberAdmin(ModelAdmin):
     search_fields = ("name", "role")
 
 
-def _describe(value):
-    """A short, JSON-safe description of a setting's value for the change log."""
-    if isinstance(value, bool) or value is None:
-        return value
-    return str(value)
-
-
 def _shown(value):
     """How a logged value reads in the change history."""
     if isinstance(value, bool):
@@ -207,7 +200,10 @@ class SiteSettingsAdmin(ModelAdmin):
     def save_model(self, request, obj, form, change):
         """Save, and record which switches changed, from what to what, and by whom."""
         changes = {
-            name: [_describe(form.initial.get(name)), _describe(form.cleaned_data.get(name))]
+            name: [
+                site_settings.describe(form.initial.get(name)),
+                site_settings.describe(form.cleaned_data.get(name)),
+            ]
             for name in form.changed_data
         }
         super().save_model(request, obj, form, change)

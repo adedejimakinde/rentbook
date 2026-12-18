@@ -1,0 +1,13 @@
+{% extends "dashboard/_sub_page.html" %}
+{% load core_tags %}
+{% block content %}
+{% if can_settings %}{% if not can_change_switches %}<p class="alert alert-warning">Only the owner can change these.</p>{% endif %}{% include "dashboard/_switches.html" %}{% endif %}
+{% if links %}
+<section class="app-section" aria-labelledby="logs-heading">
+  <h2 id="logs-heading" class="app-section-title"><span>What was sent</span></h2>
+  <ul class="app-card app-list" role="list">
+    {% for label, url, hint in links %}<li><a href="{{ url }}" class="app-row"><span class="app-row-main"><span class="app-row-title">{{ label }}</span><span class="app-row-text">{{ hint }}</span></span><span class="app-chevron" aria-hidden="true">{% icon "chevron-right" 18 %}</span></a></li>{% endfor %}
+  </ul>
+</section>
+{% endif %}
+{% endblock %}

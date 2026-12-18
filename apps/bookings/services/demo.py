@@ -38,6 +38,7 @@ DEMO_EMAIL_DOMAIN = "demo.example"
 DEMO_PASSWORD = "demo1234"  # noqa: S105
 OWNER_USERNAME = "owner"
 FOUNDER_NAME = "Joy Iyore"
+INSTAGRAM_URL = "https://www.instagram.com/atglaceevents_rental/"
 CREW_USERNAME = "crew"
 
 # item slug -> (price per unit, caution fee per unit, {variant name: stock}).
@@ -560,11 +561,17 @@ def seed_photos():
 
 
 def seed_site_settings():
-    """Set the founder's name for the About page, unless the owner has already set one."""
+    """Set the founder's name and the Instagram link, keeping any the owner has already set."""
     row = site_settings.get()
+    changed = []
     if not row.founder_name:
         row.founder_name = FOUNDER_NAME
-        row.save(update_fields=["founder_name", "updated_at"])
+        changed.append("founder_name")
+    if not row.instagram_url:
+        row.instagram_url = INSTAGRAM_URL
+        changed.append("instagram_url")
+    if changed:
+        row.save(update_fields=[*changed, "updated_at"])
 
 
 def seed_zones():

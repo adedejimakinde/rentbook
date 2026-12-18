@@ -1,0 +1,10 @@
+{% extends "dashboard/base.html" %}
+{% load core_tags dash %}
+{% block title %}#{{ booking.pk }} {{ booking.customer_name }}{% endblock %}
+{% block head %}{% url 'dashboard:bookings' as back %}{% include "dashboard/_page_header.html" with title=booking.customer_name sub=booking.event_date|date:"l, F j, Y" back=back back_label="Bookings" action_menu=action_groups|yesno:"dashboard/_actions_menu.html," %}{% endblock %}
+{% block content %}
+<nav class="app-chips no-print pb-1" aria-label="Booking sections">
+  {% for key, label in sections %}<a href="?section={{ key }}" hx-get="?section={{ key }}" hx-target="#booking-section" hx-swap="outerHTML" hx-push-url="true" class="chip"{% if key == section %} aria-current="page"{% endif %}>{{ label }}</a>{% endfor %}
+</nav>
+{% include "dashboard/_booking_section.html" %}
+{% endblock %}

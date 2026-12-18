@@ -1,0 +1,25 @@
+{% load core_tags dash %}
+{% if booking.needs_attention or booking.has_open_request %}
+<div class="alert alert-warning mt-3 flex items-start gap-2">{% icon "alert" 18 %}<span>{% if booking.has_open_request %}The customer sent a request. <a href="?section=messages" class="font-bold underline">Read and reply</a>.{% else %}This booking needs your attention. Use Actions to fix it, then mark it resolved.{% endif %}</span></div>
+{% endif %}
+<section class="app-section" aria-labelledby="summary-heading">
+  <h2 id="summary-heading" class="app-section-title"><span>Summary</span><span class="badge badge-{{ badge.1 }}">{{ badge.0 }}</span></h2>
+  {% if show_money %}
+  <div class="app-card app-stats overflow-hidden">
+    <div class="app-stat"><span class="app-stat-value">{{ booking.m_total|dollars }}</span><span class="app-stat-label">Total</span></div>
+    <div class="app-stat"><span class="app-stat-value text-success">{{ booking.m_paid|dollars }}</span><span class="app-stat-label">Paid</span></div>
+    <div class="app-stat"><span class="app-stat-value {% if booking.m_balance > 0 %}text-danger{% endif %}">{{ booking.m_balance|dollars }}</span><span class="app-stat-label">Balance due</span></div>
+  </div>
+  {% endif %}
+  <dl class="app-card app-facts mt-3">
+    <div class="app-fact"><dt class="app-fact-label">Booking number</dt><dd class="app-fact-value">#{{ booking.pk }}</dd></div>
+    <div class="app-fact"><dt class="app-fact-label">Event</dt><dd class="app-fact-value">{{ booking.event_date|date:"l, F j, Y" }}{% if booking.event_start_time %} at {{ booking.event_start_time|time:"g:i A" }}{% endif %}{% if booking.event_type %} · {{ booking.get_event_type_display }}{% endif %}</dd></div>
+    <div class="app-fact"><dt class="app-fact-label">Customer</dt><dd class="app-fact-value">{{ booking.customer_name }}</dd></div>
+    {% if show_phone %}<div class="app-fact"><dt class="app-fact-label">Phone</dt><dd class="app-fact-value"><a href="tel:{{ booking.phone|tel }}" class="inline-flex min-h-11 items-center gap-1.5 text-brand">{% icon "phone" 16 %}{{ booking.phone }}</a></dd></div>{% endif %}
+    <div class="app-fact"><dt class="app-fact-label">Email</dt><dd class="app-fact-value"><a href="mailto:{{ booking.email }}" class="inline-flex min-h-11 items-center gap-1.5 text-brand [overflow-wrap:anywhere]">{% icon "mail" 16 %}{{ booking.email }}</a></dd></div>
+    {% if booking.status == "held" and booking.hold_expires_at %}<div class="app-fact"><dt class="app-fact-label">Hold ends</dt><dd class="app-fact-value">{{ booking.hold_expires_at|date:"D, M j, g:i A" }}</dd></div>{% endif %}
+    {% if show_money and booking.caution_fee %}<div class="app-fact"><dt class="app-fact-label">Caution deposit</dt><dd class="app-fact-value">{{ booking.caution_fee|dollars }}{% if booking.m_caution_held %} · {{ booking.m_caution_held|dollars }} held now{% endif %}</dd></div>{% endif %}
+    {% if booking.promo_code %}<div class="app-fact"><dt class="app-fact-label">Promo code</dt><dd class="app-fact-value">{{ booking.promo_code.code|upper }}</dd></div>{% endif %}
+    {% if booking.tax_exempt_requested %}<div class="app-fact"><dt class="app-fact-label">Tax exemption</dt><dd class="app-fact-value">{% if booking.tax_exempt %}Approved{% else %}Requested, not checked yet{% endif %}{% if booking.tax_exempt_org_name %} · {{ booking.tax_exempt_org_name }}{% endif %}</dd></div>{% endif %}
+  </dl>
+</section>

@@ -1,0 +1,15 @@
+{% load core_tags %}<details class="app-menu" x-data @keydown.escape.window="$el.open = false">
+  <summary class="btn btn-brand btn-sm cursor-pointer">Actions{% icon "chevron-down" 16 stroke=2.5 %}</summary>
+  <div class="app-menu-panel" role="menu" aria-label="Actions for booking {{ booking.pk }}">
+    <div class="app-menu-grip" aria-hidden="true"></div>
+    {% for group in action_groups %}
+    {% if group.title %}<p class="app-menu-title">{{ group.title }}</p>{% else %}<div class="my-1 border-t border-border"></div>{% endif %}
+    {% for action in group.actions %}
+    {% if action.post %}
+    <form method="post" action="{{ action.url }}">{% csrf_token %}<button type="submit" class="app-menu-item{% if action.danger %} app-menu-item-danger{% endif %}" role="menuitem">{% icon action.icon 20 stroke=1.8 %}{{ action.label }}</button></form>
+    {% else %}
+    <a href="{{ action.url }}" class="app-menu-item{% if action.danger %} app-menu-item-danger{% endif %}" role="menuitem">{% icon action.icon 20 stroke=1.8 %}{{ action.label }}</a>
+    {% endif %}
+    {% endfor %}{% endfor %}
+  </div>
+</details>

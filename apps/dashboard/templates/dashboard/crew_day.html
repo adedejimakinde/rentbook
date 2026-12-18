@@ -1,29 +1,22 @@
 {% extends "dashboard/base.html" %}
 {% load core_tags dash %}
 {% block title %}Crew schedule{% endblock %}
-{% block hero %}
-<header class="staff-hero-plain">
-  <div class="staff-body !px-0">
-    <h1 class="text-[22px] font-bold lg:text-[26px]">Crew schedule</h1>
-    <p class="text-small text-surface-tint">{{ day|date:"l, F j, Y" }}{% if is_today %} (today){% endif %}</p>
-  </div>
-</header>
-{% endblock %}
+{% block head %}{% if is_crew_home %}{% include "dashboard/_page_header.html" with title=is_today|yesno:"Today's runs,Runs" sub=day|date:"l, F j, Y" %}{% else %}{% url 'admin:index' as back %}{% include "dashboard/_page_header.html" with title="Deliveries and pickups" sub=day|date:"l, F j, Y" back=back back_label="Today" %}{% endif %}{% endblock %}
 {% block content %}
-<div class="py-4">
+<div class="pb-4">
   <div class="no-print mb-3 flex items-center justify-between gap-2">
-    <a href="{% url 'dashboard:crew_day' previous_day|date:'Y-m-d' %}" class="btn btn-secondary" aria-label="Previous day">{% icon "chevron-left" 18 stroke=2.5 %}<span class="hidden sm:inline">{{ previous_day|date:"D, M j" }}</span></a>
+    <a href="{% url 'dashboard:crew_day' previous_day|date:'Y-m-d' %}" class="btn btn-quiet btn-sm" aria-label="Previous day">{% icon "chevron-left" 18 stroke=2.5 %}<span class="hidden sm:inline">{{ previous_day|date:"D, M j" }}</span></a>
     {% if not is_today %}<a href="{% url 'dashboard:crew' %}" class="chip">Today</a>{% endif %}
-    <a href="{% url 'dashboard:crew_day' next_day|date:'Y-m-d' %}" class="btn btn-secondary" aria-label="Next day"><span class="hidden sm:inline">{{ next_day|date:"D, M j" }}</span>{% icon "chevron-right" 18 stroke=2.5 %}</a>
+    <a href="{% url 'dashboard:crew_day' next_day|date:'Y-m-d' %}" class="btn btn-quiet btn-sm" aria-label="Next day"><span class="hidden sm:inline">{{ next_day|date:"D, M j" }}</span>{% icon "chevron-right" 18 stroke=2.5 %}</a>
   </div>
   <div class="no-print mb-3 flex flex-wrap gap-2">
-    <button type="button" class="btn btn-secondary" onclick="window.print()">{% icon "printer" 18 %}Print</button>
-    <a href="{% url 'dashboard:run_sheet' day|date:'Y-m-d' %}" class="btn btn-secondary">{% icon "download" 18 %}Run sheet PDF</a>
+    <button type="button" class="btn btn-quiet btn-sm" onclick="window.print()">{% icon "printer" 18 %}Print</button>
+    <a href="{% url 'dashboard:run_sheet' day|date:'Y-m-d' %}" class="btn btn-quiet btn-sm">{% icon "download" 18 %}Run sheet PDF</a>
   </div>
   {% if cards %}
   <div class="grid grid-cols-1 gap-3 lg:grid-cols-2 lg:items-start">
     {% for card in cards %}{% include "dashboard/_stop_card.html" %}{% endfor %}
   </div>
-  {% else %}<p class="card p-4 text-ink-muted">No deliveries or pickups on this day.</p>{% endif %}
+  {% else %}<div class="app-card app-empty"><span class="app-empty-icon app-empty-icon-muted" aria-hidden="true">{% icon "truck" 24 stroke=1.8 %}</span><p class="app-empty-title">No runs on this day</p><p class="app-empty-text">Deliveries and pickups show here in time order.</p></div>{% endif %}
 </div>
 {% endblock %}

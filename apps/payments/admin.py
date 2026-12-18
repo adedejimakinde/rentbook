@@ -29,6 +29,21 @@ FORM_PERMISSIONS = {
     "resolve-attention": "bookings.resolve_attention",
 }
 
+# Forms that send money back or end a booking: asked once more before they are sent.
+CONFIRM_FIRST = {
+    "rental-refund": ("Send this refund?", "The money goes back to the customer.", "Yes, refund"),
+    "caution-refund": (
+        "Return this caution deposit?",
+        "The money goes back to the customer.",
+        "Yes, return it",
+    ),
+    "cancel": (
+        "Cancel this booking?",
+        "Its items are released for other customers. You can reopen it later.",
+        "Yes, cancel booking",
+    ),
+}
+
 LEDGER_FORMS = {
     "manual-payment": ManualPaymentForm,
     "caution-refund": CautionRefundForm,
@@ -213,12 +228,13 @@ class BookingPaymentActionsMixin:
         form = form_class(data, booking=booking)
         if request.method == "POST" and form.is_valid() and form.save(request.user):
             self.message_user(request, f"{form.title}: saved.", messages.SUCCESS)
-            return redirect(reverse("admin:bookings_booking_change", args=[booking.pk]))
+            return redirect(reverse("dashboard:booking", args=[booking.pk]))
         context = {
             **self.admin_site.each_context(request),
             "title": f"{form.title}: {booking}",
             "form": form,
             "booking": booking,
             "opts": self.model._meta,
+            "confirm": CONFIRM_FIRST.get(action),
         }
         return render(request, "admin/payments/ledger_form.html", context)

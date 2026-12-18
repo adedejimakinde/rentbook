@@ -1,0 +1,14 @@
+{% extends "dashboard/_sub_page.html" %}
+{% block content %}
+{% if not can_change_switches %}<p class="alert alert-warning">Only the owner can change these.</p>{% endif %}
+{% include "dashboard/_switches.html" %}
+<section class="app-section" aria-labelledby="status-heading">
+  <h2 id="status-heading" class="app-section-title"><span>What customers can use now</span></h2>
+  <ul class="app-card app-list" role="list">
+    {% for item in availability %}
+    <li class="app-row"><span class="app-row-main"><span class="app-row-title">{{ item.label }}</span>{% if not item.configured %}<span class="app-row-text">Not set up: {{ item.missing|join:", " }}</span>{% endif %}</span><span class="badge {% if item.active %}badge-success{% elif not item.configured %}badge-danger{% else %}badge-warning{% endif %}">{% if item.active %}On{% elif not item.configured %}Not set up{% else %}Off{% endif %}</span></li>
+    {% endfor %}
+  </ul>
+</section>
+{% include "dashboard/_history.html" %}
+{% endblock %}

@@ -1,0 +1,16 @@
+{% load core_tags %}{% comment %}
+A screen's header: back arrow (sub-pages only), title, a short line under it and at most one
+primary action, either a link (action_url) or a menu template (action_menu).
+{% endcomment %}<header class="app-head no-print">
+  <div class="staff-body">
+    <div class="app-head-bar">
+      {% if back %}<a href="{{ back }}" class="app-back" aria-label="Back{% if back_label %} to {{ back_label }}{% endif %}">{% icon "chevron-left" 24 stroke=2.2 %}</a>{% endif %}
+      <span class="app-bar-title" aria-hidden="true">{% if back %}{{ back_label }}{% endif %}</span>
+      {% if action_menu %}{% include action_menu %}{% elif action_url %}<a href="{{ action_url }}" class="btn btn-brand btn-sm">{% if action_icon %}{% icon action_icon 18 stroke=2.2 %}{% endif %}{{ action_label }}</a>{% endif %}
+    </div>
+    <div class="pb-3">
+      <h1 class="app-title">{{ title }}</h1>
+      {% if sub %}<p class="app-sub">{{ sub }}</p>{% endif %}
+    </div>
+  </div>
+</header>

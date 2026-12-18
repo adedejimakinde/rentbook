@@ -1,0 +1,56 @@
+{% load core_tags dash %}<section id="needs-attention" class="app-section" aria-labelledby="attention-heading">
+  <h2 id="attention-heading" class="app-section-title"><span>Needs your attention{% if cards %} <span class="chip-count">{{ cards|length }}</span>{% endif %}</span></h2>
+  {% if error %}<p role="alert" class="alert alert-danger mb-2">{{ error }}</p>{% endif %}
+  {% if cards %}
+  <ul class="app-card app-list" role="list">
+    {% for card in cards %}
+    <li class="att-card">
+      <span class="app-icon app-icon-{{ card.tone }}" aria-hidden="true">{% icon card.icon 18 stroke=2 %}</span>
+      <div class="min-w-0 flex-1">
+        <a href="{% url 'dashboard:booking' card.booking.pk %}" class="block min-h-11">
+          <span class="app-row-title">{{ card.title }}</span>
+          <span class="app-row-text">#{{ card.booking.pk }} {{ card.booking.customer_name }} · {{ card.text|truncatechars:120 }}</span>
+        </a>
+        {% if card.action == "reply" and can_resolve %}
+        <details class="mt-1"{% if error_request == card.request.pk %} open{% endif %}>
+          <summary class="btn btn-quiet btn-sm mt-2 cursor-pointer list-none">{% icon "mail" 16 %}{{ card.action_label }}</summary>
+          <form method="post" action="{% url 'dashboard:answer_request' card.request.pk %}" hx-post="{% url 'dashboard:answer_request' card.request.pk %}" hx-target="#needs-attention" hx-swap="outerHTML" class="mt-3 space-y-2">
+            {% csrf_token %}
+            <p class="whitespace-pre-line rounded-[12px] bg-surface-soft p-3 text-[14px] [overflow-wrap:anywhere]">{{ card.request.message }}</p>
+            <label for="reply-{{ card.request.pk }}" class="label">Your reply to the customer</label>
+            <textarea id="reply-{{ card.request.pk }}" name="reply" rows="3" required class="input !h-auto py-2"></textarea>
+            <p class="text-caption text-ink-muted">Nothing on the booking changes here. Make any change on the booking first.</p>
+            <div class="flex flex-wrap gap-2"><button type="submit" name="decision" value="approve" class="btn btn-brand btn-sm">Approve and reply</button><button type="submit" name="decision" value="decline" class="btn btn-quiet btn-sm">Decline and reply</button></div>
+          </form>
+        </details>
+        {% elif card.action == "resolve" and can_resolve %}
+        <details class="mt-1"{% if error_booking == card.booking.pk %} open{% endif %}>
+          <summary class="btn btn-quiet btn-sm mt-2 cursor-pointer list-none">{% icon "check-circle" 16 %}{{ card.action_label }}</summary>
+          <form method="post" action="{% url 'dashboard:resolve_attention' card.booking.pk %}" hx-post="{% url 'dashboard:resolve_attention' card.booking.pk %}" hx-target="#needs-attention" hx-swap="outerHTML" class="mt-3 space-y-2">
+            {% csrf_token %}
+            <label for="note-{{ card.booking.pk }}" class="label">How was it resolved?</label>
+            <textarea id="note-{{ card.booking.pk }}" name="note" rows="2" required class="input !h-auto py-2"></textarea>
+            <button type="submit" class="btn btn-brand btn-sm">Mark resolved</button>
+          </form>
+        </details>
+        {% elif card.action == "balance" and can_change %}
+        {% if sent_booking == card.booking.pk %}<p role="status" class="mt-2 text-small font-semibold text-success">Balance link sent.</p>{% else %}
+        <form method="post" action="{% url 'dashboard:booking_send_balance' card.booking.pk %}" hx-post="{% url 'dashboard:booking_send_balance' card.booking.pk %}" hx-target="#needs-attention" hx-swap="outerHTML" class="att-actions">
+          {% csrf_token %}<input type="hidden" name="back" value="today">
+          <button type="submit" class="btn btn-quiet btn-sm">{% icon "send" 16 %}{{ card.action_label }}</button>
+        </form>{% endif %}
+        {% elif card.action != "reply" and card.action != "resolve" and card.action != "balance" %}
+        <div class="att-actions"><a href="{{ card.action_url }}" class="btn btn-quiet btn-sm">{{ card.action_label }}{% icon "chevron-right" 16 stroke=2.5 %}</a></div>
+        {% endif %}
+      </div>
+    </li>
+    {% endfor %}
+  </ul>
+  {% else %}
+  <div class="app-card app-empty">
+    <span class="app-empty-icon" aria-hidden="true">{% icon "check" 26 stroke=2.2 %}</span>
+    <p class="app-empty-title">You're all caught up</p>
+    <p class="app-empty-text">No requests, unpaid balances or problems need you right now.</p>
+  </div>
+  {% endif %}
+</section>

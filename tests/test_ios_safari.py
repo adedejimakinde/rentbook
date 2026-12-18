@@ -28,6 +28,10 @@ from django.contrib.auth import get_user_model
 from django.test import Client
 from django.urls import reverse
 
+from apps.bookings.models import Booking
+from apps.catalogue.models import Item
+from apps.dashboard import navigation
+from apps.dashboard.services import booking_detail
 from tests.founder_audit import FOUNDER_WIDTHS, founder_problems
 from tests.text_audit import audit_text
 
@@ -84,7 +88,24 @@ def pages(site):
         ("my-bookings", my_bookings_path, session),
         ("my-bookings-detail", detail_path, session),
         ("about", "/about/", session),
-        ("owner-dashboard", reverse("admin:index"), client.cookies["sessionid"].value),
+    ] + [(f"owner-{name}", path, client.cookies["sessionid"].value) for name, path in staff_paths()]
+
+
+def staff_paths():
+    """The owner's staff screens: each tab, a booking's sections and every More page."""
+    booking = reverse("dashboard:booking", args=[Booking.objects.first().pk])
+    more = [entry[3] for entry in navigation.MORE_ENTRIES]
+    return [
+        ("today", reverse("admin:index")),
+        ("bookings", reverse("dashboard:bookings")),
+        *((f"booking-{key}", f"{booking}?section={key}") for key in booking_detail.SECTIONS),
+        ("calendar", reverse("dashboard:calendar")),
+        ("calendar-week", reverse("dashboard:calendar") + "?view=week"),
+        ("items", reverse("dashboard:items")),
+        ("item", reverse("dashboard:item", args=[Item.objects.first().pk])),
+        ("categories", reverse("dashboard:categories")),
+        ("more", reverse("dashboard:more")),
+        *((name.split(":")[1].replace("_", "-"), reverse(name)) for name in more),
     ]
 
 

@@ -9,8 +9,8 @@ captured, and every piece of text is compared with the pixels under its own boxe
   needs 3:1.
 - The 5th percentile of the pixels under a text box is used, so a stray bright pixel in a
   photo does not fail a label but a light patch under it does.
-- Disabled controls, and text hidden on purpose (screen-reader only, spam trap), are
-  exempt, as WCAG allows.
+- Disabled controls, text hidden on purpose (screen-reader only, spam trap), and the
+  content of a closed <details> (not shown until it is opened) are exempt, as WCAG allows.
 """
 
 import io
@@ -25,7 +25,7 @@ PERCENTILE = 0.05
 LIST_TEXT_SCRIPT = r"""(firstScreen) => {
   const vh = innerHeight, vw = innerWidth;
   const skip = '.sr-only, .sr-only-focusable:not(:focus), .hp-field, [hidden], template, '
-    + 'script, style, noscript, svg';
+    + 'script, style, noscript, svg, details:not([open]) > :not(summary)';
   const out = [];
   const seen = new Set();
   const opacityOf = (el) => {

@@ -1,0 +1,55 @@
+{% extends "dashboard/_sub_page.html" %}
+{% load core_tags %}
+{% block content %}
+{% url 'dashboard:bookings' as bookings_url %}{% url 'dashboard:items' as items_url %}{% url 'dashboard:delivery_areas' as areas_url %}
+<div class="grid grid-cols-1 gap-x-6 lg:grid-cols-2">
+<details class="app-section app-card app-card-pad" open>
+  <summary class="flex min-h-11 cursor-pointer items-center gap-3"><span class="app-icon app-icon-success" aria-hidden="true">{% icon "dollar" 18 %}</span><span class="app-row-title">Record a Zelle, Cash App or bank payment</span></summary>
+  <ol class="mt-2">
+    <li class="app-help-step"><span class="app-help-num">1</span><span>Open <a href="{{ bookings_url }}" class="-mx-1 -my-[13px] inline-block px-1 py-[13px] font-bold text-brand">Bookings</a> and tap the booking.</span></li>
+    <li class="app-help-step"><span class="app-help-num">2</span><span>Tap <strong>Actions</strong>, then <strong>Record a payment</strong>.</span></li>
+    <li class="app-help-step"><span class="app-help-num">3</span><span>Enter the amount, the date and the reference from the app or bank, then Save.</span></li>
+  </ol>
+</details>
+<details class="app-section app-card app-card-pad">
+  <summary class="flex min-h-11 cursor-pointer items-center gap-3"><span class="app-icon" aria-hidden="true">{% icon "send" 18 %}</span><span class="app-row-title">Send a customer their balance link</span></summary>
+  <ol class="mt-2">
+    <li class="app-help-step"><span class="app-help-num">1</span><span>On <strong>Today</strong>, a "Balance unpaid" card has a <strong>Send balance link</strong> button. Tap it.</span></li>
+    <li class="app-help-step"><span class="app-help-num">2</span><span>Or open the booking, tap <strong>Actions</strong>, then <strong>Send balance link</strong>.</span></li>
+    <li class="app-help-step"><span class="app-help-num">3</span><span>The customer gets an email (and a text, if they agreed to texts) with a link to pay.</span></li>
+  </ol>
+</details>
+<details class="app-section app-card app-card-pad">
+  <summary class="flex min-h-11 cursor-pointer items-center gap-3"><span class="app-icon" aria-hidden="true">{% icon "refund" 18 %}</span><span class="app-row-title">Refund a customer</span></summary>
+  <ol class="mt-2">
+    <li class="app-help-step"><span class="app-help-num">1</span><span>Open the booking, tap <strong>Actions</strong>, then <strong>Refund a payment</strong> (or <strong>Return caution deposit</strong>).</span></li>
+    <li class="app-help-step"><span class="app-help-num">2</span><span>Choose the payment and the amount. For Zelle, Cash App or a bank deposit, add how and when you sent it back. Then Save.</span></li>
+    <li class="app-help-step"><span class="app-help-num">3</span><span>You are asked to confirm. Card refunds go back through Stripe; Zelle and Cash App you send yourself.</span></li>
+  </ol>
+</details>
+<details class="app-section app-card app-card-pad">
+  <summary class="flex min-h-11 cursor-pointer items-center gap-3"><span class="app-icon" aria-hidden="true">{% icon "mail" 18 %}</span><span class="app-row-title">Reply to a change or cancellation request</span></summary>
+  <ol class="mt-2">
+    <li class="app-help-step"><span class="app-help-num">1</span><span>Requests show first on <strong>Today</strong>. Tap <strong>Reply</strong> on the card.</span></li>
+    <li class="app-help-step"><span class="app-help-num">2</span><span>If you agree to a change, make it on the booking first (Actions, then Change an item).</span></li>
+    <li class="app-help-step"><span class="app-help-num">3</span><span>Write your reply and tap <strong>Approve and reply</strong> or <strong>Decline and reply</strong>.</span></li>
+  </ol>
+</details>
+<details class="app-section app-card app-card-pad">
+  <summary class="flex min-h-11 cursor-pointer items-center gap-3"><span class="app-icon" aria-hidden="true">{% icon "image" 18 %}</span><span class="app-row-title">Add or change an item's photos</span></summary>
+  <ol class="mt-2">
+    <li class="app-help-step"><span class="app-help-num">1</span><span>Open <a href="{{ items_url }}" class="-mx-1 -my-[13px] inline-block px-1 py-[13px] font-bold text-brand">Items</a> and tap the item.</span></li>
+    <li class="app-help-step"><span class="app-help-num">2</span><span>Under Photos, tap <strong>Upload photos</strong> and pick up to 12 from your phone.</span></li>
+    <li class="app-help-step"><span class="app-help-num">3</span><span>Tap <strong>Set as main</strong> on the best one. Delete old ones; you are asked to confirm.</span></li>
+  </ol>
+</details>
+<details class="app-section app-card app-card-pad">
+  <summary class="flex min-h-11 cursor-pointer items-center gap-3"><span class="app-icon" aria-hidden="true">{% icon "map-pin" 18 %}</span><span class="app-row-title">Change delivery fees or areas</span></summary>
+  <ol class="mt-2">
+    <li class="app-help-step"><span class="app-help-num">1</span><span>Go to More, then <a href="{{ areas_url }}" class="-mx-1 -my-[13px] inline-block px-1 py-[13px] font-bold text-brand">Delivery areas</a>.</span></li>
+    <li class="app-help-step"><span class="app-help-num">2</span><span>Tap an area to change its ZIP codes, delivery fee or setup fee.</span></li>
+    <li class="app-help-step"><span class="app-help-num">3</span><span>Save. New quotes use the new fees; existing bookings keep theirs.</span></li>
+  </ol>
+</details>
+</div>
+{% endblock %}
