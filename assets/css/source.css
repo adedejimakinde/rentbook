@@ -1759,6 +1759,23 @@
     color: var(--color-ink);
   }
 
+  /* Under 380px seven columns inside the page gutter are narrower than a 44px tap target, so
+     the month card runs edge to edge and the days sit side by side with no gap. */
+  @media (max-width: 379.98px) {
+    .app-card.cal-card {
+      margin-inline: calc(-1 * var(--gutter));
+      border-radius: 0;
+    }
+
+    .cal-card > :first-child {
+      padding-inline: 8px;
+    }
+
+    .cal-card .cal-grid {
+      gap: 0;
+    }
+  }
+
   .cal-day[data-out="true"] {
     color: var(--color-ink-muted);
     background: transparent;

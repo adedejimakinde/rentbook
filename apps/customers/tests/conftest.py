@@ -1,13 +1,14 @@
 """Fixtures for My bookings: fake Stripe and Twilio, and helpers to sign a customer in."""
 
 import re
+from datetime import datetime, time
 from decimal import Decimal
 
 import pytest
 from django.core import mail
 from django.urls import reverse
 
-from apps.notifications.tests.conftest import twilio  # noqa: F401
+from apps.notifications.tests.conftest import clock, twilio  # noqa: F401
 from apps.payments.tests.conftest import sessions, stripe_settings  # noqa: F401
 
 ADA_EMAIL = "ada@example.com"
@@ -22,6 +23,15 @@ def site(settings):
     settings.SALES_TAX_RATE = Decimal("0")
     settings.DEFAULT_FROM_EMAIL = "bookings@rentals.example"
     settings.BUSINESS_EMAIL = "owner@rentals.example"
+
+
+@pytest.fixture
+def daytime(clock):  # noqa: F811 (the imported clock fixture)
+    """Noon business time today, outside the 9 pm to 8 am quiet hours for texts."""
+    from django.utils import timezone
+
+    clock.set(datetime.combine(timezone.localdate(), time(12, 0)))
+    return clock
 
 
 @pytest.fixture(autouse=True)

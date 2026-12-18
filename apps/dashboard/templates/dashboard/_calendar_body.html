@@ -7,7 +7,7 @@
     <a href="?view={{ page.view }}&amp;date={{ page.today|date:'Y-m-d' }}" hx-get="?view={{ page.view }}&amp;date={{ page.today|date:'Y-m-d' }}" hx-target="#calendar-body" hx-swap="outerHTML" hx-push-url="true" class="btn btn-quiet btn-sm ml-auto">Today</a>
   </div>
 
-  <div class="app-card p-2 lg:p-3">
+  <div class="app-card cal-card p-2 max-[380px]:px-0 lg:p-3">
     <div class="mb-1 flex items-center justify-between gap-2">
       <a href="?view={{ page.view }}&amp;date={{ page.previous|date:'Y-m-d' }}" hx-get="?view={{ page.view }}&amp;date={{ page.previous|date:'Y-m-d' }}" hx-target="#calendar-body" hx-swap="outerHTML" hx-push-url="true" class="app-back !ml-0" aria-label="Previous {{ page.view }}">{% icon "chevron-left" 20 stroke=2.2 %}</a>
       <h2 class="t-h3 text-center" aria-live="polite">{{ page.title }}</h2>
