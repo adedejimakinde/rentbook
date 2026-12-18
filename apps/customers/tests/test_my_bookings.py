@@ -1,6 +1,6 @@
 """My bookings pages: a customer only ever sees and acts on their own bookings."""
 
-from datetime import date, time, timedelta
+from datetime import date, datetime, time, timedelta
 from decimal import Decimal
 
 import pytest
@@ -315,7 +315,16 @@ def post_request(client, made, kind, message, htmx=True):
     )
 
 
-def test_a_change_request_alerts_the_owner_and_changes_nothing(signed_in, twilio, settings):
+@pytest.fixture
+def daytime(monkeypatch):
+    """Noon business time today, so owner texts are not held for quiet hours (9 pm to 8 am)."""
+    noon = timezone.make_aware(datetime.combine(timezone.localdate(), time(12, 0)))
+    monkeypatch.setattr(timezone, "now", lambda: noon)
+
+
+def test_a_change_request_alerts_the_owner_and_changes_nothing(
+    signed_in, twilio, settings, daytime
+):
     settings.OWNER_PHONE = "+14695550000"
     made = booking()
     before = Booking.objects.values().get(pk=made.pk)
