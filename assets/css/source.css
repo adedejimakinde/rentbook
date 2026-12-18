@@ -1140,6 +1140,11 @@
     color: color-mix(in srgb, var(--color-white) 82%, var(--color-brand-deep));
   }
 
+  /* About page founder portrait: a fixed 4:5 frame, cropped to keep the face in view. */
+  .founder-frame img {
+    object-position: 50% 60%;
+  }
+
   /* Floating WhatsApp button: lifted above sticky bars, clear of the iPhone home bar. */
   .fab-wa {
     position: fixed;

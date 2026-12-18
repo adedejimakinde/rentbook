@@ -34,6 +34,7 @@ def form_data(**overrides):
     row = site_settings.get()
     data = {name: "on" for name in FIELDS if getattr(row, name)}
     data["founder_name"] = row.founder_name
+    data["instagram_url"] = row.instagram_url
     for name in PAYMENT_PLAN_FIELDS:
         data[name] = str(getattr(row, name))
     data.update(
@@ -108,3 +109,32 @@ def test_a_change_is_saved_logged_and_seen_at_once(admin_client, admin_user):
 def test_saving_without_changes_logs_nothing(admin_client):
     admin_client.post(change_url(), form_data())
     assert not SiteSettingsChange.objects.exists()
+
+
+def test_the_instagram_link_is_saved_logged_and_shown_at_once(admin_client, client):
+    url = "https://www.instagram.com/atglace.events"
+    data = form_data()
+    data["instagram_url"] = url
+
+    assert admin_client.post(change_url(), data).status_code == 302
+
+    assert site_settings.get().instagram_url == url
+    (change,) = SiteSettingsChange.objects.all()
+    assert change.changes == {"instagram_url": ["", url]}
+    assert f"instagram_url: {url}" in admin_client.get(change_url()).content.decode()
+    assert f'href="{url}"' in client.get("/").content.decode()
+
+
+def test_the_instagram_link_must_be_a_web_address(admin_client):
+    data = form_data()
+    data["instagram_url"] = "atglace events on instagram"
+    response = admin_client.post(change_url(), data)
+    assert response.status_code == 200 and "Enter a valid URL" in response.content.decode()
+    assert site_settings.get().instagram_url == ""
+
+
+def test_an_instagram_link_without_a_scheme_gets_https(admin_client):
+    data = form_data()
+    data["instagram_url"] = "www.instagram.com/atglace.events"
+    assert admin_client.post(change_url(), data).status_code == 302
+    assert site_settings.get().instagram_url == "https://www.instagram.com/atglace.events"

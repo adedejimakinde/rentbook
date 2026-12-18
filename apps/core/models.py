@@ -157,6 +157,14 @@ class SiteSettings(TimeStampedModel):
         blank=True,
         help_text="Shown with the founder photo on the About page. Leave blank to hide the name.",
     )
+    instagram_url = models.URLField(
+        "Instagram link",
+        blank=True,
+        help_text=(
+            "Your Instagram profile, for example https://www.instagram.com/yourname. Shown in "
+            "the footer and the Instagram section of the home page. Leave blank to hide both."
+        ),
+    )
 
     deposit_type = models.CharField(
         "Deposit is",

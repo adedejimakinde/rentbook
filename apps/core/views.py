@@ -204,7 +204,7 @@ def terms(request):
     )
 
 
-PRIVACY_UPDATED = date(2026, 11, 18)
+PRIVACY_UPDATED = date(2026, 12, 18)
 
 
 @require_GET

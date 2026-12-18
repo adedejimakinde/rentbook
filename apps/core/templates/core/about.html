@@ -6,21 +6,20 @@
   <div class="max-w-[720px]">
     <p class="eyebrow">About us</p>
     <h1 class="t-h1 mt-1 text-balance [overflow-wrap:anywhere]">A founder's dream. A passion for bringing people together.</h1>
-    <p class="mt-2 text-ink-muted sm:mt-3 sm:text-body-lg">Everything you need for your celebration, at first glance, all in one place.</p>
+    <p class="mt-2 text-ink-muted sm:mt-3 sm:text-body-lg">Chairs, tables, bounce houses, backdrops and more for your celebration, from one friendly local team.</p>
   </div>
 
-  <section class="section grid grid-cols-1 items-start gap-6 md:grid-cols-[minmax(0,280px)_minmax(0,1fr)] md:gap-10" aria-labelledby="founder-heading">
-    <figure class="flex items-center gap-4 md:flex-col md:items-start">
-      <span class="w-28 shrink-0 overflow-hidden rounded-lg md:w-full">{% picture founder_photo name="Our founder" alt=founder_name|default:"Our founder" sizes="(min-width: 768px) 280px, 112px" ratio="4/5" %}</span>
-      <figcaption class="min-w-0">
-        {% if founder_name %}<p class="t-h3 [overflow-wrap:anywhere]">{{ founder_name }}</p>{% endif %}
-        <p class="text-small font-bold text-brand">Founder</p>
+  <section class="section grid grid-cols-1 items-start gap-5 md:grid-cols-[minmax(0,2fr)_minmax(0,3fr)] md:gap-10 lg:gap-14" aria-labelledby="founder-heading">
+    <figure class="founder mx-auto w-full max-w-[420px] md:max-w-[480px]" data-founder>
+      <span class="founder-photo block overflow-hidden rounded-lg">{% picture founder_photo name="Our founder" alt=founder_name|default:"Our founder" sizes="(min-width: 768px) min(40vw, 480px), min(100vw - 32px, 420px)" ratio="4/5" css="founder-frame" %}</span>
+      <figcaption class="mt-3 text-center md:text-left">
+        <p class="t-h3 [overflow-wrap:anywhere]">{% if founder_name %}{{ founder_name }}, {% endif %}<span class="text-brand">Founder</span></p>
       </figcaption>
     </figure>
     <div class="max-w-[640px] space-y-3">
       <h2 id="founder-heading" class="t-h2">Our story</h2>
       <p class="text-ink-muted">Atglace Event Rental LLC was born from my passion for bringing people together and creating unforgettable experiences.</p>
-      <p class="text-ink-muted">As the founder, I envisioned a company where customers could find everything they needed for their celebrations at first glance, without the stress of searching for multiple vendors. This vision inspired the name Atglace, representing convenience, simplicity, and endless possibilities, all in one place.</p>
+      <p class="text-ink-muted">As the founder, I envisioned a company where customers could find everything they needed for their celebrations at first glance, without the stress of searching for multiple vendors. This vision inspired the name Atglace, representing convenience, simplicity, and endless possibilities, so you can plan your whole party with one call.</p>
       <p class="text-ink-muted">Building Atglace is more than an entrepreneurial journey for me. It is about creating something meaningful, serving others, and building a lasting legacy through passion, dedication, and excellence.</p>
     </div>
   </section>
@@ -53,7 +52,7 @@
   <section class="section" aria-labelledby="closing-heading">
     <div class="relative flex flex-col gap-2 overflow-hidden rounded-md bg-surface-tint px-4 py-5 text-ink sm:gap-3 sm:rounded-lg sm:bg-brand-deep sm:px-6 sm:py-7 sm:text-white md:px-10 md:py-10">
       <span class="blob -bottom-16 -right-16 hidden h-44 w-44 bg-brand sm:block" aria-hidden="true"></span>
-      <h2 id="closing-heading" class="t-h2 relative max-w-[24ch]">Everything you need. At first glance. All in one place.</h2>
+      <h2 id="closing-heading" class="t-h2 relative max-w-[24ch]">One call, and your party is sorted.</h2>
       <p class="relative text-ink-muted sm:text-surface-tint">Bringing people together, one celebration at a time.</p>
       <div class="relative mt-1 flex flex-wrap gap-2 sm:mt-2 sm:gap-3">
         <a href="{% url 'catalogue:list' %}" class="btn btn-brand btn-lg sm:bg-white sm:text-brand-deep">Shop rentals</a>
