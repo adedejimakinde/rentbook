@@ -17,6 +17,7 @@ import re
 import pytest
 
 from tests.browser_data import ZIP
+from tests.founder_audit import FOUNDER_WIDTHS, founder_problems
 from tests.text_audit import audit_text
 
 sync_api = pytest.importorskip("playwright.sync_api", reason="Python Playwright is not installed")
@@ -169,3 +170,13 @@ def test_quick_check_shows_the_zip_field_when_the_address_lookup_fails(browser, 
     page.get_by_text("We deliver to").wait_for()
     assert page.evaluate("document.documentElement.scrollWidth") <= 320
     context.close()
+
+
+@pytest.mark.parametrize("width", FOUNDER_WIDTHS)
+def test_about_founder_photo_is_a_standard_size(browser, site, width):
+    base, session, _ = site
+    context, page = open_page(browser, base, session, width, reduced_motion="reduce")
+    page.goto(base + "/about/", wait_until="load")
+    problems = founder_problems(page, width)
+    context.close()
+    assert problems == []

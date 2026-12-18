@@ -117,7 +117,7 @@ class SiteSettingsAdmin(ModelAdmin):
             },
         ),
         ("Crew", {"fields": ["crew_sees_customer_phone", "crew_sees_money"]}),
-        ("Website", {"fields": ["show_photo_note", "founder_name"]}),
+        ("Website", {"fields": ["show_photo_note", "founder_name", "instagram_url"]}),
         (
             "Reminders",
             {
@@ -186,6 +186,12 @@ class SiteSettingsAdmin(ModelAdmin):
         for field in form.base_fields.values():
             field.show_hidden_initial = False
         return form
+
+    def formfield_for_dbfield(self, db_field, request, **kwargs):
+        """A link typed without https:// gets it, ahead of Django 6's default."""
+        if db_field.name == "instagram_url":
+            kwargs["assume_scheme"] = "https"
+        return super().formfield_for_dbfield(db_field, request, **kwargs)
 
     def has_add_permission(self, request):
         return not SiteSettings.objects.exists()

@@ -4,11 +4,16 @@ import re
 
 from django.conf import settings
 
+from apps.core import site_settings
 from apps.core.services import SERVICE_CITIES
 
 
 def business(request):
-    """Expose business name, contact details and WhatsApp number from settings."""
+    """Expose business name, contact details, WhatsApp number and social links.
+
+    The Instagram link is the owner's site setting; TikTok and Facebook come from settings.
+    """
+    instagram_url = site_settings.get().instagram_url
     phone_digits = re.sub(r"\D", "", settings.BUSINESS_PHONE)
     return {
         "business_name": settings.BUSINESS_NAME,
@@ -18,12 +23,13 @@ def business(request):
         "business_phone_href": f"+1{phone_digits[-10:]}",
         "business_email": settings.BUSINESS_EMAIL,
         "whatsapp_number": settings.WHATSAPP_NUMBER,
+        "instagram_url": instagram_url,
         "site_url": settings.SITE_URL,
         "service_cities": SERVICE_CITIES,
         "social_links": [
             (name, url)
             for name, url in (
-                ("Instagram", settings.SOCIAL_INSTAGRAM_URL),
+                ("Instagram", instagram_url),
                 ("TikTok", settings.SOCIAL_TIKTOK_URL),
                 ("Facebook", settings.SOCIAL_FACEBOOK_URL),
             )

@@ -216,3 +216,16 @@ def test_seed_imports_the_photos_and_sets_hero_and_founder_photos(settings):
     assert Item.objects.get(slug="chiavari-chair").image_style == Item.ImageStyle.STUDIO
     assert Item.objects.get(slug="mechanical-bull").image_style == Item.ImageStyle.SCENE
     assert "imported 0 new photos" in seed(photos=True)
+
+
+def test_seed_sets_the_founder_name_but_keeps_one_the_owner_set():
+    from apps.core import site_settings
+
+    seed()
+    assert site_settings.get().founder_name == "Joy Iyore"
+
+    row = site_settings.get()
+    row.founder_name = "Someone Else"
+    row.save()
+    seed()
+    assert site_settings.get().founder_name == "Someone Else"
