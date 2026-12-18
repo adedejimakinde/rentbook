@@ -315,7 +315,9 @@ def post_request(client, made, kind, message, htmx=True):
     )
 
 
-def test_a_change_request_alerts_the_owner_and_changes_nothing(signed_in, twilio, settings):
+def test_a_change_request_alerts_the_owner_and_changes_nothing(
+    signed_in, twilio, settings, daytime
+):
     settings.OWNER_PHONE = "+14695550000"
     made = booking()
     before = Booking.objects.values().get(pk=made.pk)
@@ -336,7 +338,7 @@ def test_a_change_request_alerts_the_owner_and_changes_nothing(signed_in, twilio
     assert "Change request" in alert["body"] and "move to 3 pm" in alert["body"]
 
 
-def test_owner_alert_texts_follow_the_owner_alerts_switch(signed_in, twilio, settings):
+def test_owner_alert_texts_follow_the_owner_alerts_switch(signed_in, twilio, settings, daytime):
     settings.OWNER_PHONE = "+14695550000"
     row = site_settings.get()
     row.owner_alerts_enabled = False
