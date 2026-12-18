@@ -68,7 +68,7 @@ def test_the_count_includes_open_requests(owner_client):
     ask(customer_booking())
     make_booking(S.PAID, timezone.localdate() + timedelta(days=9), needs_attention=True)
     card = attention_card(owner_client)
-    assert 'text-white">2</span>' in card
+    assert 'class="chip-count">2</span>' in card
 
 
 def test_answered_requests_leave_the_list(owner_client, owner):

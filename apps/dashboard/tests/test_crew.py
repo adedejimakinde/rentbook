@@ -134,7 +134,7 @@ def test_day_navigation_and_empty_day(owner_client):
     html = owner_client.get(day_url()).content.decode()
     assert day_url(date(2027, 6, 11)) in html
     assert day_url(date(2027, 6, 13)) in html
-    assert "No deliveries or pickups on this day." in html
+    assert "No runs on this day" in html
     assert owner_client.get(reverse("dashboard:crew_day", args=["not-a-date"])).status_code == 404
 
 

@@ -11,7 +11,7 @@ from apps.bookings.admin import BOOKING_FIELDSETS
 from apps.bookings.models import Booking
 from apps.bookings.tests.factories import DeliveryZoneFactory
 from apps.dashboard.services import crew as crew_service
-from apps.dashboard.services import overview
+from apps.dashboard.services import today as today_service
 from apps.dashboard.tests.conftest import make_booking
 
 pytestmark = pytest.mark.django_db
@@ -87,7 +87,7 @@ def test_dashboard_jobs_use_the_saved_city_then_the_zone(today):
     DeliveryZoneFactory(name="Collin zone", zip_codes=["75034"])
     make_booking(S.PAID, today, city="Garland", zip_code="75034", delivery_address="1 Elm St")
     make_booking(S.PAID, today, city="", zip_code="75034", delivery_address="2 Elm St, Frisco, TX")
-    cities = sorted(job.city for job in overview.build().jobs if job.stop.is_delivery)
+    cities = sorted(job.city for job in today_service.build().jobs if job.stop.is_delivery)
     assert cities == ["Collin zone", "Garland"]
 
 

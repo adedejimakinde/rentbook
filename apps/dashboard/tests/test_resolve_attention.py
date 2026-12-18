@@ -114,7 +114,7 @@ def resolve_url(booking):
 def test_each_row_has_a_resolve_button_for_owner(owner_client):
     booking = flagged()
     html = owner_client.get(reverse("admin:index")).content.decode()
-    assert "Resolve</summary>" in html
+    assert "Mark resolved</summary>" in html
     assert resolve_url(booking) in html
 
 
