@@ -12,6 +12,7 @@ from decimal import Decimal
 import pytest
 from django.contrib.auth import get_user_model
 from django.contrib.auth.models import Group, Permission
+from django.core.files import File
 from django.test import Client
 from django.urls import reverse
 from django.utils import timezone
@@ -27,7 +28,10 @@ from apps.bookings.tests.factories import (
     PackageFactory,
     PackageItemFactory,
 )
-from apps.core.models import Review, TeamMember
+from apps.catalogue import tasks
+from apps.catalogue.services import content
+from apps.core import site_settings
+from apps.core.models import Review, SiteImage, TeamMember
 from apps.customers.models import SignInLink
 from apps.dashboard import roles
 from apps.dashboard.tests.conftest import make_booking
@@ -39,16 +43,37 @@ LONG_EMAIL = (
 )
 LONG_STREET = "12345 Extraordinarily Long Boulevard Northwest, Building C, Suite 4500, Gate 7"
 ZIP = "75204"
+INSTAGRAM_URL = "https://www.instagram.com/atglace.events"
 S = Booking.Status
 
 
+def founder_and_instagram(settings, tmp_path):
+    """The real founder photo, processed and served, her name, and an Instagram link."""
+    settings.MEDIA_ROOT = tmp_path / "media"
+    settings.ROOT_URLCONF = "tests.media_urls"
+    row = site_settings.get()
+    row.founder_name = "Joy Iyore"
+    row.instagram_url = INSTAGRAM_URL
+    row.save()
+    with content.FOUNDER_PHOTO.open("rb") as handle:
+        photo = SiteImage.objects.create(
+            settings=row,
+            slot=SiteImage.Slot.FOUNDER,
+            image=File(handle, name="founder.jpg"),
+            alt_text="Joy Iyore",
+        )
+    tasks.process_image(photo._meta.label_lower, photo.pk)
+
+
 @pytest.fixture
-def site(live_server, settings):
+def site(live_server, settings, tmp_path):
     """A small catalogue, a zone, a review, a cart and a booking with very long details.
 
-    Returns the live server URL, the session cookie of a visitor half-way through
-    booking, and every public path to check.
+    The About page has the founder photo and name, and the footer and home page an
+    Instagram link. Returns the live server URL, the session cookie of a visitor half-way
+    through booking, and every public path to check.
     """
+    founder_and_instagram(settings, tmp_path)
     settings.STRIPE_SECRET_KEY = "sk_test_responsive"  # noqa: S105
     settings.ZELLE_RECIPIENT = "pay@example.com"
     settings.ZELLE_NAME = "Atglace Events"

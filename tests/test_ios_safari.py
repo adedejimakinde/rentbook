@@ -28,6 +28,7 @@ from django.contrib.auth import get_user_model
 from django.test import Client
 from django.urls import reverse
 
+from tests.founder_audit import FOUNDER_WIDTHS, founder_problems
 from tests.text_audit import audit_text
 
 sync_api = pytest.importorskip("playwright.sync_api", reason="Python Playwright is not installed")
@@ -378,3 +379,15 @@ def test_date_input_fits_its_field_on_an_iphone(webkit, pages):
     assert box["width"] >= parent - 0.5, (box["width"], parent)
     assert box["height"] >= MIN_TAP
     assert float(styles[0].rstrip("px")) >= MIN_INPUT_FONT, styles
+
+
+@pytest.mark.parametrize("width", FOUNDER_WIDTHS)
+def test_about_founder_photo_is_a_standard_size_in_safari(webkit, site, width):
+    base, session, _ = site
+    browser, _devices = webkit
+    context = browser.new_context(viewport={"width": width, "height": 900}, reduced_motion="reduce")
+    page = context.new_page()
+    page.goto(base + "/about/", wait_until="load")
+    problems = founder_problems(page, width)
+    context.close()
+    assert problems == []

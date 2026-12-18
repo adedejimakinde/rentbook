@@ -37,6 +37,7 @@ from apps.payments.models import Payment
 DEMO_EMAIL_DOMAIN = "demo.example"
 DEMO_PASSWORD = "demo1234"  # noqa: S105
 OWNER_USERNAME = "owner"
+FOUNDER_NAME = "Joy Iyore"
 CREW_USERNAME = "crew"
 
 # item slug -> (price per unit, caution fee per unit, {variant name: stock}).
@@ -558,6 +559,14 @@ def seed_photos():
     return len(report.imported)
 
 
+def seed_site_settings():
+    """Set the founder's name for the About page, unless the owner has already set one."""
+    row = site_settings.get()
+    if not row.founder_name:
+        row.founder_name = FOUNDER_NAME
+        row.save(update_fields=["founder_name", "updated_at"])
+
+
 def seed_zones():
     """Create or reset the three delivery zones."""
     for name, zips, delivery_fee, setup_fee in ZONES:
@@ -780,6 +789,7 @@ def seed_demo(photos=True):
         "users": 0,
         "bookings": 0,
     }
+    seed_site_settings()
     seed_users()
     result["users"] = get_user_model().objects.count() - users_before
     staff = get_user_model().objects.get(username=OWNER_USERNAME)
