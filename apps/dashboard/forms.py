@@ -96,20 +96,17 @@ class FounderForm(forms.ModelForm):
         fields = ["founder_name"]
 
 
-# Contact fields the owner may edit, once the settings have them.
-CONTACT_FIELDS = ("instagram_url",)
+class ContactsForm(forms.ModelForm):
+    """The contact details the owner edits here; the rest come from the environment."""
 
-
-def contacts_form_class():
-    """A form for the contact fields SiteSettings has, or None while it has none."""
-    present = [name for name in CONTACT_FIELDS if _has_field(SiteSettings, name)]
-    if not present:
-        return None
-    return forms.modelform_factory(SiteSettings, fields=present)
-
-
-def _has_field(model, name):
-    return any(field.name == name for field in model._meta.get_fields())
+    class Meta:
+        model = SiteSettings
+        fields = ["instagram_url"]
+        widgets = {
+            "instagram_url": forms.URLInput(
+                attrs={"placeholder": "https://www.instagram.com/yourname", "inputmode": "url"}
+            )
+        }
 
 
 def without_hidden_initial(form):

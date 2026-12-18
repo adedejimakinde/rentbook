@@ -14,6 +14,6 @@
     <div class="app-fact"><dt class="app-fact-label">{{ label }}</dt><dd class="app-fact-value">{% if link %}<a href="{{ link }}" class="inline-flex min-h-11 items-center text-brand [overflow-wrap:anywhere]" rel="noopener" target="_blank">{{ value }}</a>{% else %}{{ value }}{% endif %}</dd></div>
     {% endfor %}
   </dl>
-  {% if not form %}<p class="app-sub mt-3 px-1">These are set when the site is set up, so they can't be changed here yet.</p>{% endif %}
+  <p class="app-sub mt-3 px-1">{% if form %}Phone, email, WhatsApp, TikTok and Facebook are set when the site is set up, so they can't be changed here.{% else %}Your access does not include changing these.{% endif %}</p>
 </section>
 {% endblock %}

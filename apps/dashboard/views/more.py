@@ -11,9 +11,9 @@ from apps.core import site_settings
 from apps.core.models import SiteSettings
 from apps.dashboard import navigation
 from apps.dashboard.forms import (
+    ContactsForm,
     FounderForm,
     PaymentPlanForm,
-    contacts_form_class,
     without_hidden_initial,
 )
 from apps.dashboard.services import more, overview, switches
@@ -230,11 +230,10 @@ def about_team(request):
 
 @staff_view(navigation.DASHBOARD)
 def contacts(request):
-    """Contact details on the website. Editable here once the settings have the fields."""
-    form_class = contacts_form_class()
+    """Contact details on the website. The Instagram link is editable by settings staff."""
     form = None
-    if form_class is not None and switches.can_view(request.user):
-        form, done = _settings_form(request, form_class, "Contacts saved.")
+    if switches.can_view(request.user):
+        form, done = _settings_form(request, ContactsForm, "Contacts saved.")
         if done:
             return done
     elif request.method == "POST":

@@ -12,7 +12,7 @@ from apps.bookings.models import Booking
 from apps.core import site_settings
 from apps.core.models import SiteSettingsChange
 from apps.dashboard import navigation
-from apps.dashboard.forms import PaymentPlanForm, contacts_form_class
+from apps.dashboard.forms import PaymentPlanForm
 from apps.dashboard.services import today as today_service
 from apps.dashboard.tests.conftest import make_booking
 from apps.notifications.services import dispatch, reminders
@@ -266,13 +266,42 @@ def test_office_cannot_save_settings(office_client):
     assert office_client.post(url, plan_data()).status_code == 403
 
 
-def test_contacts_are_read_only_until_the_settings_have_instagram_url(owner_client):
+def test_the_owner_edits_the_instagram_link_and_the_site_shows_it(owner_client, client):
+    url = "https://www.instagram.com/atglace.events"
     html = owner_client.get(reverse("dashboard:contacts")).content.decode()
-    if contacts_form_class() is None:
-        assert 'name="instagram_url"' not in html
-        assert owner_client.post(reverse("dashboard:contacts")).status_code == 403
-    else:
-        assert 'name="instagram_url"' in html
+    assert 'name="instagram_url"' in html and "Save changes" in html
+
+    response = owner_client.post(reverse("dashboard:contacts"), {"instagram_url": url}, follow=True)
+    assert "Contacts saved." in response.content.decode()
+    assert site_settings.get().instagram_url == url
+    change = SiteSettingsChange.objects.get()
+    assert change.changes == {"instagram_url": ["", url]}
+    assert f'href="{url}"' in response.content.decode()
+    assert f'href="{url}"' in client.get("/").content.decode()
+
+
+def test_clearing_the_instagram_link_hides_it(owner_client):
+    row = site_settings.get()
+    row.instagram_url = "https://www.instagram.com/atglace.events"
+    row.save()
+    owner_client.post(reverse("dashboard:contacts"), {"instagram_url": ""})
+    assert site_settings.get().instagram_url == ""
+    html = owner_client.get(reverse("dashboard:contacts")).content.decode()
+    assert "Not set" in html
+
+
+def test_a_bad_instagram_link_is_refused(owner_client):
+    response = owner_client.post(reverse("dashboard:contacts"), {"instagram_url": "not a link"})
+    assert response.status_code == 200
+    assert site_settings.get().instagram_url == ""
+    assert not SiteSettingsChange.objects.exists()
+
+
+def test_office_cannot_change_contacts(office_client):
+    html = office_client.get(reverse("dashboard:contacts")).content.decode()
+    assert 'name="instagram_url"' not in html
+    url = reverse("dashboard:contacts")
+    assert office_client.post(url, {"instagram_url": "https://x.com"}).status_code == 403
 
 
 def test_the_switch_view_refuses_names_that_are_not_switches(owner_client):

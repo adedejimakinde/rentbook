@@ -173,8 +173,7 @@ def refunds_query():
 
 def contacts():
     """The contact details on the website, as (label, value, link)."""
-    row = site_settings.get()
-    instagram = getattr(row, "instagram_url", "") or settings.SOCIAL_INSTAGRAM_URL
+    instagram = site_settings.get().instagram_url
     return [
         ("Phone", settings.BUSINESS_PHONE, f"tel:{settings.BUSINESS_PHONE}"),
         ("Email", settings.BUSINESS_EMAIL, f"mailto:{settings.BUSINESS_EMAIL}"),
