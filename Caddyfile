@@ -1,0 +1,67 @@
+# Caddy in front of gunicorn (see docker-compose.prod.yml and docs/DEPLOY.md).
+#
+# DOMAIN comes from .env:
+#   DOMAIN=example.com, www.example.com   HTTPS with automatic certificates
+#   DOMAIN=:80                            temporary IP-only test mode, plain HTTP
+#
+# Static files come from collectstatic (WhiteNoise has already written .br and .gz
+# copies, served as-is); media are the uploaded photos. Everything else goes to Django.
+
+{
+	servers {
+		# Requests that come through Cloudflare carry the visitor's IP in
+		# CF-Connecting-IP. Only Cloudflare's own addresses are trusted to set it.
+		# Ranges from https://www.cloudflare.com/ips/ (check them now and then).
+		trusted_proxies static 173.245.48.0/20 103.21.244.0/22 103.22.200.0/22 103.31.4.0/22 141.101.64.0/18 108.162.192.0/18 190.93.240.0/20 188.114.96.0/20 197.234.240.0/22 198.41.128.0/17 162.158.0.0/15 104.16.0.0/13 104.24.0.0/14 172.64.0.0/13 131.0.72.0/22 2400:cb00::/32 2606:4700::/32 2803:f800::/32 2405:b500::/32 2405:8100::/32 2a06:98c0::/29 2c0f:f248::/32
+		client_ip_headers CF-Connecting-IP
+	}
+}
+
+{$DOMAIN} {
+	encode zstd gzip
+
+	header {
+		Strict-Transport-Security "max-age=31536000; includeSubDomains; preload"
+		X-Content-Type-Options "nosniff"
+		Referrer-Policy "strict-origin-when-cross-origin"
+		Permissions-Policy "camera=(), microphone=(), geolocation=(), interest-cohort=()"
+		Cross-Origin-Opener-Policy "same-origin-allow-popups"
+		?X-Frame-Options "DENY"
+		-Server
+		-Via
+	}
+
+	# Hashed names from ManifestStaticFilesStorage never change: cache for a year.
+	@static_hashed path_regexp \.[0-9a-f]{12}\.[A-Za-z0-9]+$
+	handle /static/* {
+		root * /srv
+		header Cache-Control "public, max-age=86400"
+		header @static_hashed Cache-Control "public, max-age=31536000, immutable"
+		file_server {
+			precompressed br gzip
+		}
+	}
+
+	# Uploaded photos. Django gives each upload a unique name, so a month is safe.
+	handle /media/* {
+		root * /srv
+		header Cache-Control "public, max-age=2592000"
+		file_server
+	}
+
+	handle {
+		request_body {
+			max_size 10MB
+		}
+		reverse_proxy 127.0.0.1:8000 {
+			# Overwrite whatever the client sent with the address Caddy trusts:
+			# the visitor's IP behind Cloudflare, the connection's IP otherwise.
+			header_up CF-Connecting-IP {client_ip}
+		}
+	}
+
+	log {
+		output stdout
+		format console
+	}
+}

@@ -18,4 +18,5 @@ urlpatterns = [
     path("privacy/", views.privacy, name="privacy"),
     path("robots.txt", views.robots, name="robots"),
     path("health/", views.health, name="health"),
+    path("healthz", views.health, name="healthz"),
 ]

@@ -25,6 +25,14 @@ def test_health_endpoint_reports_ok(client):
 
 
 @pytest.mark.django_db
+def test_healthz_alias_reports_ok(client):
+    response = client.get("/healthz")
+
+    assert response.status_code == 200
+    assert response.json() == {"status": "ok", "database": "up"}
+
+
+@pytest.mark.django_db
 def test_manifest_lists_icons(client):
     response = client.get(reverse("core:manifest"))
     assert response["Content-Type"] == "application/manifest+json"
