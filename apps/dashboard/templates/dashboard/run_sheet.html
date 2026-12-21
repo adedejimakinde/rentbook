@@ -28,6 +28,7 @@
     <tr><td class="l">Address</td><td>{{ booking.delivery_address|linebreaksbr }}</td></tr>
     {% if card.show_phone and booking.phone %}<tr><td class="l">Phone</td><td>{{ booking.phone }}</td></tr>{% endif %}
     <tr><td class="l">Items</td><td>{% for quantity, name in card.items %}{{ quantity }} × {{ name }}{% if not forloop.last %}, {% endif %}{% endfor %}</td></tr>
+    {% for line in card.sourced %}<tr><td class="l">{{ line.action }}</td><td>{{ line.quantity }} × {{ line.name }} · {{ line.vendor_name|default:"Vendor not set yet" }}{% if line.vendor_phone %} · {{ line.vendor_phone }}{% endif %}{% if line.cost is not None %} · {{ line.cost|dollars }}{% endif %}{% if line.notes %}<br>{{ line.notes }}{% endif %}</td></tr>{% endfor %}
     <tr><td class="l">Surface</td><td>{{ booking.get_surface_display|default:"Not given" }}{% if booking.setup_by_time %} · Setup by {{ booking.setup_by_time|time:"g:i A" }}{% endif %}</td></tr>
     <tr><td class="l">Power</td><td>{% if card.power_items %}Needs an outlet: {{ card.power_items|join:", " }}{% else %}None needed{% endif %}</td></tr>
     {% if booking.crew_notes %}<tr><td class="l">Crew notes</td><td>{{ booking.crew_notes }}</td></tr>{% endif %}

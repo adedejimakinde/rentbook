@@ -30,6 +30,7 @@ def test_site_settings_shows_its_switches_in_order(owner_client):
     labels = [
         "Online booking",
         "Deposits",
+        "Hide stock from customers",
         "Card and bank transfer",
         "Zelle",
         "Promo codes",
@@ -38,7 +39,7 @@ def test_site_settings_shows_its_switches_in_order(owner_client):
     ]
     positions = [html.index(f">{label}</span>") for label in labels]
     assert positions == sorted(positions)
-    assert html.count('role="switch"') == 10
+    assert html.count('role="switch"') == 11
 
 
 def test_messages_shows_texts_and_reminders(owner_client):

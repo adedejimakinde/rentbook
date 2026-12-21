@@ -9,6 +9,16 @@
     <div class="app-stat"><span class="app-stat-value">{{ summary.caution_held|dollars }}</span><span class="app-stat-label">Caution deposits held</span></div>
   </div>
 </section>
+{% if sourcing_cost %}
+<section class="app-section" aria-labelledby="sourcing-cost-heading">
+  <h2 id="sourcing-cost-heading" class="app-section-title"><span>Cost of sourcing</span><a href="{% url 'dashboard:sourcing' %}?filter=received" class="inline-flex min-h-11 items-center px-1 text-small font-bold text-brand">Sourcing</a></h2>
+  <div class="app-card app-stats overflow-hidden">
+    <div class="app-stat"><span class="app-stat-value">{{ sourcing_cost.month|dollars }}</span><span class="app-stat-label">Events in {{ summary.month_start|date:"F" }}</span></div>
+    <div class="app-stat"><span class="app-stat-value">{{ sourcing_cost.upcoming|dollars }}</span><span class="app-stat-label">Upcoming events</span></div>
+  </div>
+  <p class="app-sub mt-2 px-1">What other vendors charge for the items you rent in. Only you see this.</p>
+</section>
+{% endif %}
 {% if counts.unmatched or counts.mismatched %}
 <p class="alert alert-warning mt-3">{% if counts.mismatched %}{{ counts.mismatched }} payment{{ counts.mismatched|pluralize }} charged a different amount. {% endif %}{% if counts.unmatched %}{{ counts.unmatched }} Stripe event{{ counts.unmatched|pluralize }} matched no booking. {% endif %}Check Reconciliation below.</p>
 {% endif %}

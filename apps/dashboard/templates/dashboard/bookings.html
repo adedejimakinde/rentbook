@@ -3,7 +3,7 @@
 {% block title %}Bookings{% endblock %}
 {% block head %}<header class="app-head no-print">
   <div class="staff-body">
-    <div class="pb-2 pt-[max(12px,env(safe-area-inset-top))]"><h1 class="app-title">Bookings</h1></div>
+    <div class="flex items-center justify-between gap-3 pb-2 pt-[max(12px,env(safe-area-inset-top))]"><h1 class="app-title">Bookings</h1>{% if perms.bookings.view_sourcingneed %}<a href="{% url 'dashboard:sourcing' %}" class="btn btn-quiet btn-sm">{% icon "truck" 18 stroke=2 %}Sourcing{% if sourcing_count %}<span class="chip-count" aria-label="{{ sourcing_count }} to source">{{ sourcing_count }}</span>{% endif %}</a>{% endif %}</div>
     <form method="get" action="{% url 'dashboard:bookings' %}" role="search" class="pb-2">
       <label for="booking-search" class="sr-only">Search bookings by name, phone, email or booking number</label>
       <span class="app-search">{% icon "search" 18 %}<input id="booking-search" type="search" name="q" value="{{ data.query }}" placeholder="Name, phone, email or booking #" autocomplete="off" enterkeyhint="search"{% if request.GET.focus == "search" %} autofocus{% endif %}

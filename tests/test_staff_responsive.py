@@ -89,6 +89,10 @@ def owner_paths(today):
         reverse("dashboard:items"),
         reverse("dashboard:item", args=[Item.objects.first().pk]),
         reverse("dashboard:categories"),
+        reverse("dashboard:sourcing"),
+        reverse("dashboard:sourcing") + "?filter=arranged",
+        reverse("dashboard:sourcing") + "?filter=received",
+        reverse("dashboard:sourcing") + "?filter=returned",
         *(reverse(f"dashboard:{name}") for name in MORE_PAGES),
     ]
 

@@ -8,7 +8,7 @@ from django.urls import reverse
 from django.views.decorators.http import require_POST
 
 from apps.bookings.models import Booking, BookingRequest
-from apps.bookings.services import lifecycle
+from apps.bookings.services import lifecycle, sourcing
 from apps.bookings.services import requests as request_service
 from apps.dashboard.services import today as today_service
 from apps.dashboard.services.visibility import visibility_for
@@ -19,10 +19,20 @@ DASHBOARD = "bookings.view_dashboard"
 RESOLVE = "bookings.resolve_attention"
 CREW = "bookings.view_crew_schedule"
 CHANGE = "bookings.change_booking"
+SEE_SOURCING = "bookings.view_sourcingneed"
+
+
+def sourcing_context(user):
+    """The Items to source card, for staff who may see sourcing."""
+    if not user.has_perm(SEE_SOURCING):
+        return {"sourcing_rows": [], "sourcing_total": 0}
+    rows, total = sourcing.attention_needs()
+    return {"sourcing_rows": rows, "sourcing_total": total}
 
 
 def attention_context(user, **extra):
     return {
+        **sourcing_context(user),
         "cards": today_service.attention_cards(),
         "can_resolve": user.has_perm(RESOLVE),
         "can_change": user.has_perm(CHANGE),
@@ -47,6 +57,7 @@ def dashboard(request):
         show_money=show_money,
         can_resolve=request.user.has_perm(RESOLVE),
         can_change=request.user.has_perm(CHANGE),
+        **sourcing_context(request.user),
     )
     return render(request, "dashboard/today.html", context)
 

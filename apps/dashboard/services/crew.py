@@ -9,7 +9,7 @@ from dataclasses import dataclass, field
 
 from django.db.models import Prefetch, Q
 
-from apps.bookings.models import Booking, BookingItem
+from apps.bookings.models import Booking, BookingItem, SourcingNeed
 from apps.bookings.services import lifecycle
 from apps.dashboard.services import stops as stop_service
 from apps.dashboard.services.money import with_money
@@ -32,6 +32,7 @@ class Card:
     message: str = ""
     needs_override: bool = False
     checklist: list = field(default_factory=list)
+    sourced: list = field(default_factory=list)
 
     @property
     def booking(self):
@@ -52,6 +53,47 @@ def item_lines(booking):
     return lines
 
 
+@dataclass
+class SourcedLine:
+    """Units rented in from a vendor for this stop, with only what the viewer may see."""
+
+    quantity: int
+    name: str
+    action: str
+    vendor_name: str
+    vendor_phone: str
+    cost: object = None
+    notes: str = ""
+
+
+def sourced_lines(booking, *, is_delivery, visible):
+    """What to collect from (delivery) or take back to (pickup) other vendors.
+
+    Vendor phone follows the customer-phone switch, cost the money switch.
+    Needs already returned, and on a pickup stop needs not yet received, are left out.
+    """
+    lines = []
+    for need in booking.sourcing_needs.all():
+        if need.status in (SourcingNeed.Status.CANCELLED, SourcingNeed.Status.RETURNED):
+            continue
+        if not is_delivery and need.status != SourcingNeed.Status.RECEIVED:
+            continue
+        variant = need.variant
+        name = variant.item.name if variant.name == "Default" else str(variant)
+        lines.append(
+            SourcedLine(
+                quantity=need.quantity,
+                name=name,
+                action="Pick up from vendor" if is_delivery else "Return to vendor",
+                vendor_name=need.vendor_name,
+                vendor_phone=need.vendor_phone if visible.show_phone else "",
+                cost=need.cost if visible.show_sourcing_cost else None,
+                notes=need.notes,
+            )
+        )
+    return lines
+
+
 def _power_items(booking):
     return [line.variant.item.name for line in booking.items.all() if line.variant.item.needs_power]
 
@@ -66,6 +108,7 @@ def make_card(stop, cities, visible):
         power_items=_power_items(booking),
         show_phone=visible.show_phone,
         show_money=visible.show_money,
+        sourced=sourced_lines(booking, is_delivery=stop.is_delivery, visible=visible),
     )
     if visible.show_money:
         card.balance = booking.m_balance
@@ -81,7 +124,15 @@ def schedule(day, user):
                 Q(event_date=day) | Q(pickup_date=day)
             )
         )
-        .prefetch_related(Prefetch("items", BookingItem.objects.select_related("variant__item")))
+        .prefetch_related(
+            Prefetch("items", BookingItem.objects.select_related("variant__item")),
+            Prefetch(
+                "sourcing_needs",
+                SourcingNeed.objects.exclude(status=SourcingNeed.Status.CANCELLED).select_related(
+                    "variant__item"
+                ),
+            ),
+        )
         .order_by("pk")
     )
     visible = visibility_for(user)
