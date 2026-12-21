@@ -4,6 +4,12 @@ A booking ties up its units from BOOKING_BUFFER_DAYS before the event date to
 BOOKING_BUFFER_DAYS after it. A variant is available on a date when, on every
 day the new booking would tie units up, stock in service exceeds the units
 already tied up by other bookings.
+
+While the owner hides stock from customers, an item she can source from other
+vendors is never refused for lack of stock: the booking is taken and the units
+her own stock cannot cover are worked out by own_stock_shortfalls, which the
+sourcing service turns into SourcingNeeds. Items she cannot source keep the
+stock limit.
 """
 
 from collections import defaultdict
@@ -16,6 +22,7 @@ from django.utils import timezone
 
 from apps.bookings.models import Booking, BookingItem
 from apps.catalogue.models import ItemVariant
+from apps.core import site_settings
 from apps.inventory.services import out_of_service_by_variant
 
 STOCK_HOLDING_STATUSES = (
@@ -131,6 +138,37 @@ def _available(variants, event_date, exclude_booking_id=None):
     }
 
 
+def sourcing_enabled():
+    """True when stock is hidden from customers, so extra units can come from vendors."""
+    return site_settings.hide_stock()
+
+
+def can_source(variant, enabled=None):
+    """True when units of variant beyond the owner's stock can be rented from vendors.
+
+    variant.item must be loaded. enabled is sourcing_enabled(), passed in by
+    callers that check many variants.
+    """
+    enabled = sourcing_enabled() if enabled is None else enabled
+    return enabled and variant.item.can_source_from_vendors
+
+
+def short_variant_ids(variants, wanted, event_date):
+    """Ids of loaded variants (with items) that cannot be supplied in the wanted quantity.
+
+    wanted maps variant id to units. Variants that can be sourced from vendors
+    are never short. For quotes only: anything that reserves stock must use
+    lock_and_check.
+    """
+    variants = list(variants)
+    enabled = sourcing_enabled()
+    limited = [v for v in variants if v.pk in wanted and not can_source(v, enabled)]
+    if not limited:
+        return set()
+    in_stock = _available(limited, event_date)
+    return {v.pk for v in limited if wanted[v.pk] > in_stock[v.pk]}
+
+
 def available_quantity(variant, event_date):
     """Units of a variant that can still be booked for an event on event_date."""
     fresh = ItemVariant.objects.get(pk=variant.pk)
@@ -148,6 +186,10 @@ def available_quantities(variants, event_date):
 def lock_and_check(quantities, event_date, exclude_booking=None):
     """Lock the variant rows and raise InsufficientStockError if any is short.
 
+    A variant that can be sourced from vendors (see can_source) is never short:
+    the units the owner's stock cannot cover become SourcingNeeds once the
+    caller has written its booking and called sourcing.sync_needs.
+
     quantities maps variant id to the units wanted. Must run inside
     transaction.atomic(); the locks are held until that transaction ends, so
     the caller can write its booking knowing no one else can take the stock.
@@ -162,10 +204,12 @@ def lock_and_check(quantities, event_date, exclude_booking=None):
         .order_by("pk")
     )
     exclude_id = exclude_booking.pk if exclude_booking is not None else None
-    available = _available(variants, event_date, exclude_id)
+    enabled = sourcing_enabled()
+    limited = [variant for variant in variants if not can_source(variant, enabled)]
+    available = _available(limited, event_date, exclude_id) if limited else {}
     shortages = [
         Shortage(variant, quantities[variant.pk], available[variant.pk])
-        for variant in variants
+        for variant in limited
         if quantities[variant.pk] > available[variant.pk]
     ]
     if shortages:
@@ -212,7 +256,54 @@ def reserve(booking_items, event_date, *, customer_name, email, phone, delivery_
             )
             for variant in variants
         )
+        from apps.bookings.services import sourcing
+
+        sourcing.sync_needs(quantities.keys())
     return booking
+
+
+def own_stock_shortfalls(variant_ids, today=None):
+    """Return {(booking_id, variant_id): units} the owner's own stock cannot cover.
+
+    Covers future stock-holding bookings (event date today or later). Her stock
+    goes to bookings in the order they were made, the same rule as
+    bookings_left_short: on every day a booking ties units up, it gets what is
+    left after the bookings made before it, and the rest of its units are
+    short. Units that are short do not use her stock, so a later booking can
+    still be covered by what is left. Damaged and under-repair units are never
+    counted as stock.
+    """
+    today = today or timezone.localdate()
+    buffer = _buffer_days()
+    variants = list(ItemVariant.objects.filter(pk__in=list(variant_ids)))
+    out_of_service = out_of_service_by_variant([variant.pk for variant in variants])
+    rows = (
+        BookingItem.objects.filter(
+            _holds_stock(timezone.now()),
+            variant_id__in=[variant.pk for variant in variants],
+            booking__event_date__gte=today - timedelta(days=2 * buffer),
+        )
+        .values("variant_id", "booking_id", "booking__event_date", "booking__created_at")
+        .annotate(total=Sum("quantity"))
+        .order_by("booking__created_at", "booking_id")
+    )
+    rows_by_variant = defaultdict(list)
+    for row in rows:
+        rows_by_variant[row["variant_id"]].append(row)
+
+    shortfalls = {}
+    for variant in variants:
+        in_service = max(0, variant.stock_quantity - out_of_service.get(variant.pk, 0))
+        in_use = defaultdict(int)
+        for row in rows_by_variant[variant.pk]:
+            event_date = row["booking__event_date"]
+            days = [event_date + timedelta(days=offset) for offset in range(-buffer, buffer + 1)]
+            own = min(row["total"], *(max(0, in_service - in_use[day]) for day in days))
+            for day in days:
+                in_use[day] += own
+            if own < row["total"] and event_date >= today:
+                shortfalls[(row["booking_id"], variant.pk)] = row["total"] - own
+    return shortfalls
 
 
 def bookings_left_short(variant_ids, today=None):
@@ -222,11 +313,17 @@ def bookings_left_short(variant_ids, today=None):
     their units in the order they were made, so for each variant the newest
     bookings that no longer fit are the ones reported, oldest first. Bookings
     already past still use their units, but are never reported. A booking
-    short on several variants is reported once.
+    short on several variants is reported once. Variants that can be sourced
+    from vendors are left out: their shortfalls are SourcingNeeds instead.
     """
     today = today or timezone.localdate()
     buffer = _buffer_days()
-    variants = list(ItemVariant.objects.filter(pk__in=variant_ids))
+    enabled = sourcing_enabled()
+    variants = [
+        variant
+        for variant in ItemVariant.objects.filter(pk__in=variant_ids).select_related("item")
+        if not can_source(variant, enabled)
+    ]
     out_of_service = out_of_service_by_variant([variant.pk for variant in variants])
     rows = (
         BookingItem.objects.filter(
@@ -264,8 +361,20 @@ def staff_hold_expiry():
 
 
 def release_expired_holds():
-    """Mark lapsed holds as expired and return how many were released."""
+    """Mark lapsed holds as expired and return how many were released.
+
+    The sourcing needs of the released bookings are cancelled, and any other
+    booking of the same items that her stock can now cover is updated.
+    """
+    from apps.bookings.services import sourcing
+
     now = timezone.now()
-    return Booking.objects.filter(status=Booking.Status.HELD, hold_expires_at__lte=now).update(
-        status=Booking.Status.EXPIRED, updated_at=now
-    )
+    with transaction.atomic():
+        lapsed = Booking.objects.filter(status=Booking.Status.HELD, hold_expires_at__lte=now)
+        variant_ids = set(
+            BookingItem.objects.filter(booking__in=lapsed).values_list("variant_id", flat=True)
+        )
+        released = lapsed.update(status=Booking.Status.EXPIRED, updated_at=now)
+        if variant_ids:
+            sourcing.sync_needs(variant_ids)
+    return released

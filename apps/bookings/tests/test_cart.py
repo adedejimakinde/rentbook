@@ -165,6 +165,7 @@ def test_cart_page_shows_exactly_the_quote_build_quote_gives(client, items, even
     assert ">Check out" in html
 
 
+@pytest.mark.usefixtures("stock_limits")
 def test_quote_errors_appear_next_to_what_they_refer_to(client, items, event_date):
     items["table"].stock_quantity = 1
     items["table"].save()
@@ -184,6 +185,7 @@ def test_quote_errors_appear_next_to_what_they_refer_to(client, items, event_dat
     assert "Fix the items marked above to continue." in html
 
 
+@pytest.mark.usefixtures("stock_limits")
 def test_without_a_date_or_zip_the_cart_asks_for_them_and_shows_no_prices(client, items):
     add(client, "variant", items["chair"].pk, 2)
 

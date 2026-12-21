@@ -265,6 +265,7 @@ def test_booking_is_created_only_through_create_booking_from_quote(reviewing, it
     assert Booking.objects.count() == 1
 
 
+@pytest.mark.usefixtures("stock_limits")
 def test_a_cart_that_sold_out_since_review_is_refused(reviewing, items):
     items["chair"].stock_quantity = 5
     items["chair"].save()

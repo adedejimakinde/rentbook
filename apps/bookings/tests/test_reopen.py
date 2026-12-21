@@ -68,6 +68,7 @@ def test_reopening_with_less_than_the_deposit_holds_and_flags():
     assert booking.needs_attention
 
 
+@pytest.mark.usefixtures("stock_limits")
 def test_reopening_is_refused_when_the_stock_is_gone():
     booking, variant = cancelled()
     BookingItemFactory(variant=variant, quantity=1, booking__status=Status.PAID)
@@ -129,6 +130,7 @@ def test_admin_reopen_action(admin_client):
     assert booking.status == Status.HELD
 
 
+@pytest.mark.usefixtures("stock_limits")
 def test_admin_reopen_shows_the_shortage(admin_client):
     booking, variant = cancelled()
     variant_name = str(ItemVariantFactory._meta.model.objects.get(pk=variant.pk))

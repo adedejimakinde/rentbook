@@ -334,6 +334,7 @@ def test_building_a_quote_does_not_use_up_the_promo():
 # Availability
 
 
+@pytest.mark.usefixtures("stock_limits")
 def test_unavailable_line_is_reported_and_booking_is_refused():
     chairs = make_variant("2.50", stock=10, name="Folding Chair")
     tent = make_variant("150.00", stock=2)
@@ -354,6 +355,7 @@ def test_unavailable_line_is_reported_and_booking_is_refused():
     assert Booking.objects.count() == before
 
 
+@pytest.mark.usefixtures("stock_limits")
 def test_item_line_and_package_compete_for_the_same_stock():
     package, _, chairs = party_package(chair_stock=40)
 
@@ -364,6 +366,7 @@ def test_item_line_and_package_compete_for_the_same_stock():
     assert [line.available for line in short.lines] == [False, False]
 
 
+@pytest.mark.usefixtures("stock_limits")
 def test_damaged_stock_inactive_items_and_inactive_packages_are_unavailable():
     damaged = make_variant("10.00", stock=2)
     StockAdjustmentFactory(variant=damaged, quantity=1)

@@ -57,6 +57,7 @@ def booking_on_a_full_day_elsewhere(with_payment):
 
 
 @pytest.mark.parametrize("with_payment", [True, False])
+@pytest.mark.usefixtures("stock_limits")
 def test_date_change_by_staff_without_item_permissions_is_checked(clerk, with_payment):
     booking = booking_on_a_full_day_elsewhere(with_payment)
     hold = booking.hold_expires_at

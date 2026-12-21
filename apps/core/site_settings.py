@@ -168,6 +168,7 @@ SWITCHES = (
     "reminder_pre_event",
     "reminder_thank_you",
     "show_photo_note",
+    "hide_stock_from_customers",
 )
 
 
@@ -177,6 +178,11 @@ def crew_sees_customer_phone():
 
 def crew_sees_money():
     return get().crew_sees_money
+
+
+def hide_stock():
+    """True when customers see no stock and extra units are sourced from vendors."""
+    return get().hide_stock_from_customers
 
 
 def set_switch(name, value, *, by):

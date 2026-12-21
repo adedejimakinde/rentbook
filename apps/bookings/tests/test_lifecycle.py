@@ -192,6 +192,7 @@ def test_removing_a_line_from_a_paid_booking_flags_the_overpayment():
     assert booking.needs_attention
 
 
+@pytest.mark.usefixtures("stock_limits")
 def test_changing_an_item_beyond_stock_is_refused():
     booking = booking_worth("100.00", Status.PAID, stock=2)
     add_payment(booking, "100.00")

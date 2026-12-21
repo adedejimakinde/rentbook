@@ -94,6 +94,7 @@ def errors_in(response):
     return " ".join(formset.non_form_errors())
 
 
+@pytest.mark.usefixtures("stock_limits")
 def test_creating_a_held_booking_beyond_stock_shows_error(admin_client):
     variant = ItemVariantFactory(stock_quantity=3, item__name="Gold Chiavari Chair")
     BookingItemFactory(variant=variant, quantity=2, booking__status=Booking.Status.PAID)
@@ -195,6 +196,7 @@ def test_enquiry_beyond_stock_is_allowed_because_it_holds_nothing(admin_client):
     assert response.status_code == 302
 
 
+@pytest.mark.usefixtures("stock_limits")
 def test_moving_a_booking_onto_hold_is_checked(admin_client):
     status = "held"
     variant = ItemVariantFactory(stock_quantity=1)
@@ -213,6 +215,7 @@ def test_moving_a_booking_onto_hold_is_checked(admin_client):
     assert enquiry.status == Booking.Status.ENQUIRY
 
 
+@pytest.mark.usefixtures("stock_limits")
 def test_raising_a_quantity_beyond_stock_is_rejected(admin_client):
     variant = ItemVariantFactory(stock_quantity=5)
     BookingItemFactory(variant=variant, quantity=2, booking__status=Booking.Status.DEPOSIT_PAID)
@@ -230,6 +233,7 @@ def test_raising_a_quantity_beyond_stock_is_rejected(admin_client):
     assert item.quantity == 3
 
 
+@pytest.mark.usefixtures("stock_limits")
 def test_adding_an_item_beyond_stock_is_rejected(admin_client):
     chairs = ItemVariantFactory(stock_quantity=5)
     tables = ItemVariantFactory(stock_quantity=1)
@@ -254,6 +258,7 @@ def test_adding_an_item_beyond_stock_is_rejected(admin_client):
     assert booking.items.count() == 1
 
 
+@pytest.mark.usefixtures("stock_limits")
 def test_moving_the_event_date_onto_a_full_day_is_rejected(admin_client):
     variant = ItemVariantFactory(stock_quantity=1)
     BookingItemFactory(variant=variant, quantity=1, booking__status=Booking.Status.PAID)
@@ -345,6 +350,7 @@ def test_creating_a_booking_with_a_package_saves_its_lines(admin_client):
     assert availability.available_quantity(chairs, EVENT_DATE) == 8
 
 
+@pytest.mark.usefixtures("stock_limits")
 def test_package_units_count_against_stock_in_the_admin(admin_client):
     chairs = ItemVariantFactory(stock_quantity=10)
     package = party_package(chairs)

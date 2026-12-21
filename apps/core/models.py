@@ -139,6 +139,12 @@ class SiteSettings(TimeStampedModel):
         default=False,
         help_text="Caution amounts and balances to collect on the crew schedule and run sheet.",
     )
+    hide_stock_from_customers = models.BooleanField(
+        "Hide stock from customers",
+        default=True,
+        help_text="Customers never see stock counts and can book any active item on any date; "
+        "the extra is sourced from vendors. Turn off to show stock and cap bookings at it.",
+    )
     reminder_payment_deadline = models.BooleanField("Manual payment deadline", default=True)
     reminder_balance_due = models.BooleanField("Balance due (first)", default=True)
     reminder_balance_final = models.BooleanField("Balance due (2 days before)", default=True)
