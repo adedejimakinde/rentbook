@@ -13,11 +13,12 @@
 set -euo pipefail
 
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
-# shellcheck source=lib.sh
+# shellcheck source-path=SCRIPTDIR source=lib.sh
 source "$SCRIPT_DIR/lib.sh"
 
 REPO_URL="${REPO_URL:-git@github.com:adedejimakinde/rentbook.git}"
 BRANCH="${BRANCH:-main}"
+CADDYFILE_BEFORE=""
 
 update_code() {
     step "Getting the latest $BRANCH"
@@ -33,6 +34,7 @@ update_code() {
 Deploys always use what is on GitHub. Undo them with: cd $APP_DIR && git checkout -- .
 (.env is not tracked by git, so it is never touched.)"
         fi
+        CADDYFILE_BEFORE="$(git rev-parse -q --verify HEAD:Caddyfile || true)"
         git fetch origin "$BRANCH"
         git checkout -q "$BRANCH"
         git reset -q --hard "origin/$BRANCH"
@@ -82,6 +84,13 @@ build_and_start() {
 
     step "Starting all services"
     dc up -d --remove-orphans
+    # Caddy mounts the Caddyfile as a single file, so it keeps reading the old copy
+    # after git replaces it. Restart it when the file changed.
+    if [ -n "$CADDYFILE_BEFORE" ] \
+        && [ "$CADDYFILE_BEFORE" != "$(git -C "$APP_DIR" rev-parse HEAD:Caddyfile)" ]; then
+        echo "Caddyfile changed: restarting Caddy."
+        dc restart caddy
+    fi
 }
 
 check_health() {

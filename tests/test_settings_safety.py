@@ -78,3 +78,59 @@ def test_dockerfile_installs_the_requirements_it_is_given():
     dockerfile = (ROOT / "Dockerfile").read_text()
     assert "ARG REQUIREMENTS=requirements-dev.txt" in dockerfile
     assert 'pip install --no-cache-dir -r "$REQUIREMENTS"' in dockerfile
+
+
+def env_file_keys(name):
+    lines = (ROOT / name).read_text().splitlines()
+    return {line.split("=", 1)[0] for line in lines if "=" in line and not line.startswith("#")}
+
+
+def test_production_env_example_lists_every_setting():
+    production = env_file_keys(".env.production.example")
+    missing = env_file_keys(".env.example") - production
+    assert not missing, f"Add to .env.production.example: {sorted(missing)}"
+    for key in ("DOMAIN", "SITE_URL", "SECURE_COOKIES", "BACKUP_RCLONE_REMOTE"):
+        assert key in production
+
+
+def test_production_env_example_values():
+    lines = (ROOT / ".env.production.example").read_text().splitlines()
+    values = dict(line.split("=", 1) for line in lines if "=" in line and not line.startswith("#"))
+    assert values["DJANGO_SETTINGS_MODULE"] == "config.settings.prod"
+    assert values["DEBUG"] == "False"
+    assert values["BUSINESS_NAME"] == '"Atglace Event Rental LLC"'
+    assert values["CLIENT_IP_HEADER"] == "CF-Connecting-IP"
+    assert "change-me" in values["SECRET_KEY"]
+
+
+def test_prod_settings_keep_cookies_secure_by_default():
+    check = (
+        "import django; django.setup(); from django.conf import settings; "
+        "print(settings.SESSION_COOKIE_SECURE, settings.CSRF_COOKIE_SECURE)"
+    )
+    environment = {
+        key: value
+        for key, value in os.environ.items()
+        if key not in ("DEBUG", "DJANGO_SETTINGS_MODULE", "SECURE_COOKIES")
+    }
+    environment.update(
+        {
+            "DJANGO_SETTINGS_MODULE": "config.settings.prod",
+            "SECRET_KEY": "test-only",
+            "ADMIN_URL": "private-admin/",
+            "ALLOWED_HOSTS": "example.com",
+        }
+    )
+
+    def run(**env):
+        return subprocess.run(  # noqa: S603
+            [sys.executable, "-c", check],
+            cwd=ROOT,
+            env={**environment, **env},
+            capture_output=True,
+            text=True,
+            check=True,
+        ).stdout.strip()
+
+    assert run() == "True True"
+    assert run(SECURE_COOKIES="False") == "False False"
