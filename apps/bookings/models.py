@@ -694,6 +694,9 @@ class SourcingNeed(TimeStampedModel):
     quantity_changed = models.BooleanField(
         default=False, help_text="The shortfall changed after this was arranged."
     )
+    alerted_quantity = models.PositiveIntegerField(
+        default=0, help_text="The quantity the owner was last alerted about."
+    )
     updated_by = models.ForeignKey(
         settings.AUTH_USER_MODEL,
         on_delete=models.SET_NULL,

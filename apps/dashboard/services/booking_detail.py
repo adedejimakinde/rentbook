@@ -53,6 +53,7 @@ MESSAGE_NAMES = {
     "owner_payment": "Payment alert to you",
     "owner_balance_unpaid": "Unpaid balance alert to you",
     "owner_customer_request": "Request alert to you",
+    "owner_sourcing": "Items to source alert to you",
 }
 
 

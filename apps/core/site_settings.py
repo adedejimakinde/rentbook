@@ -169,6 +169,7 @@ SWITCHES = (
     "reminder_thank_you",
     "show_photo_note",
     "hide_stock_from_customers",
+    "sourcing_alerts_enabled",
 )
 
 
@@ -178,6 +179,10 @@ def crew_sees_customer_phone():
 
 def crew_sees_money():
     return get().crew_sees_money
+
+
+def sourcing_alerts_enabled():
+    return get().sourcing_alerts_enabled
 
 
 def hide_stock():

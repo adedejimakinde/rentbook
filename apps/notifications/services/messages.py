@@ -29,6 +29,7 @@ OWNER_KINDS = {
     "owner_payment",
     "owner_balance_unpaid",
     "owner_customer_request",
+    "owner_sourcing",
 }
 # Answers to something the customer asked: they apply whatever the booking's status.
 REQUEST_KINDS = {"owner_customer_request", "customer_request_reply"}
@@ -85,6 +86,10 @@ def still_applies(kind, booking, now=None):
         return booking.status in ACTIVE_STATUSES
     if kind == "thank_you":
         return booking.status in FINISHED_STATUSES and bool(settings.REVIEW_URL)
+    if kind == "owner_sourcing":
+        from apps.bookings.services import sourcing
+
+        return sourcing.alert_still_applies(booking, now)
     return booking.status not in (Booking.Status.CANCELLED, Booking.Status.EXPIRED)
 
 
@@ -196,6 +201,17 @@ def build(kind, booking, extra=None):
         text = (
             f"Balance of {_money(booking.balance_due)} unpaid on booking {ref} "
             f"({booking.customer_name}, {booking.phone}), event tomorrow. {link}"
+        )
+    elif kind == "owner_sourcing":
+        from apps.bookings.services import sourcing
+
+        link = _url(reverse("dashboard:booking", args=[booking.pk]) + "?section=items")
+        lines = sourcing.alert_lines(booking)
+        listed = ", ".join(lines[:3]) + (f" and {len(lines) - 3} more" if len(lines) > 3 else "")
+        urgent = "URGENT: " if sourcing.is_urgent(booking.event_date) else ""
+        text = (
+            f"{urgent}Items to source for booking {ref} ({booking.customer_name}, {when}): "
+            f"{listed}. {link}"
         )
     elif kind == "owner_customer_request":
         request = extra["request"]

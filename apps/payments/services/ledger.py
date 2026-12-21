@@ -127,9 +127,11 @@ def _money_in(booking, payment):
 
 
 def _sync_if_stock_changed(booking, was_holding):
-    """Update sourcing needs when a booking started or stopped holding stock."""
+    """Update sourcing needs when a booking started or stopped holding stock, and alert the owner
+    once a paid or held booking needs items she has not been told about."""
     if was_holding != (booking.status in availability.STOCK_HOLDING_STATUSES):
         sourcing.sync_booking(booking)
+    sourcing.alert_booking(booking)
 
 
 def _apply_money_in(booking):

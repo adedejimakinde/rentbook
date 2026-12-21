@@ -145,6 +145,12 @@ class SiteSettings(TimeStampedModel):
         help_text="Customers never see stock counts and can book any active item on any date; "
         "the extra is sourced from vendors. Turn off to show stock and cap bookings at it.",
     )
+    sourcing_alerts_enabled = models.BooleanField(
+        "Alert me about items to source",
+        default=True,
+        help_text="An email, and a text when owner alerts are on, when a booking needs items "
+        "rented in from other vendors or needs more of them.",
+    )
     reminder_payment_deadline = models.BooleanField("Manual payment deadline", default=True)
     reminder_balance_due = models.BooleanField("Balance due (first)", default=True)
     reminder_balance_final = models.BooleanField("Balance due (2 days before)", default=True)

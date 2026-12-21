@@ -18,9 +18,11 @@ from django.utils import timezone
 from apps.bookings.models import MANUAL_PAYMENT_CHOICES, Booking, BookingLogEntry, SourcingNeed
 from apps.bookings.services import availability
 from apps.catalogue.models import ItemVariant
+from apps.core import site_settings
 
 S = SourcingNeed.Status
 URGENT_DAYS = 3
+ALERT_KIND = "owner_sourcing"
 
 # A hold that lapses within this window and is not waiting for a Zelle, Cash App or bank
 # deposit payment is a cart still at checkout (HOLD_MINUTES, or the Stripe Checkout
@@ -76,7 +78,8 @@ def sync_needs(variant_ids, today=None):
     events already past, and of bookings already returned, are left alone. Runs
     in its own atomic block with the variant rows locked, so it is safe to call
     from inside a caller's transaction.
-    Returns the number of needs created, changed or cancelled.
+    Returns the number of needs created, changed or cancelled. The owner is
+    alerted about bookings whose needs are new or grew (see alert_owner).
     """
     variant_ids = set(variant_ids)
     if not variant_ids:
@@ -98,6 +101,7 @@ def sync_needs(variant_ids, today=None):
                 "pk", "event_date"
             )
         )
+        resized = set()
         for key, quantity in shortfalls.items():
             need = open_needs.pop(key, None)
             booking_id, variant_id = key
@@ -108,12 +112,14 @@ def sync_needs(variant_ids, today=None):
                     quantity=quantity,
                     event_date=event_dates[booking_id],
                 )
+                resized.add(booking_id)
                 changed += 1
                 continue
             fields = []
             if need.quantity != quantity:
                 need.quantity = quantity
                 fields.append("quantity")
+                resized.add(booking_id)
                 if need.status != S.NEEDED:
                     need.quantity_changed = True
                     fields.append("quantity_changed")
@@ -135,6 +141,7 @@ def sync_needs(variant_ids, today=None):
                 need.no_longer_needed = True
                 need.save(update_fields=["no_longer_needed", "updated_at"])
                 changed += 1
+        alert_owner(resized)
     return changed
 
 
@@ -342,3 +349,98 @@ def update_need(
             by=by,
         )
     return need
+
+
+# Owner alerts
+
+
+def is_urgent(event_date, today=None):
+    """True when the event is URGENT_DAYS days away or sooner (and not past)."""
+    today = today or timezone.localdate()
+    return 0 <= (event_date - today).days <= URGENT_DAYS
+
+
+def _is_real_booking(booking, now):
+    """True for a booking that holds stock and is more than a cart still at checkout."""
+    if booking.status in (
+        Booking.Status.DEPOSIT_PAID,
+        Booking.Status.PAID,
+        Booking.Status.DELIVERED,
+    ):
+        return True
+    if booking.status != Booking.Status.HELD or booking.hold_expires_at is None:
+        return False
+    if booking.hold_expires_at <= now:
+        return False
+    return (
+        booking.payment_choice in MANUAL_PAYMENT_CHOICES
+        or booking.hold_expires_at > now + CART_HOLD_WINDOW
+    )
+
+
+def _open_needs(booking):
+    return SourcingNeed.objects.filter(booking=booking, status__in=SourcingNeed.OPEN_STATUSES)
+
+
+def alert_lines(booking):
+    """One "3 × Popcorn machine" line for each item of the booking still to source."""
+    lines = []
+    needs = _open_needs(booking).filter(status=S.NEEDED).select_related("variant__item")
+    for need in needs.order_by("variant_id"):
+        variant = need.variant
+        name = variant.item.name if variant.name == "Default" else str(variant)
+        lines.append(f"{need.quantity} × {name}")
+    return lines
+
+
+def alert_still_applies(booking, now=None):
+    """A queued alert is still worth sending: switch on, real booking, something to source."""
+    now = now or timezone.now()
+    return (
+        site_settings.sourcing_alerts_enabled()
+        and _is_real_booking(booking, now)
+        and booking.event_date >= timezone.localdate(now)
+        and _open_needs(booking).filter(status=S.NEEDED).exists()
+    )
+
+
+def alert_owner(booking_ids, now=None):
+    """Alert the owner once per booking whose open needs are new or grew since she was told.
+
+    One message per booking lists every item to source, on the owner's alert channels
+    (email, and SMS and WhatsApp when owner alerts are on, held back in quiet hours),
+    with URGENT when the event is URGENT_DAYS days away or sooner. Carts still at
+    checkout are left until they become real bookings: call this again then. Each
+    need remembers the quantity she was told about, under its row lock, so a repeated
+    call sends nothing; a smaller quantity is remembered too, so growing back alerts
+    again. With the owner's switch off nothing is sent, but the quantities are still
+    remembered, so turning it on does not send old news. Returns how many were queued.
+    """
+    from apps.notifications.services import dispatch
+
+    now = now or timezone.now()
+    booking_ids = set(booking_ids)
+    if not booking_ids:
+        return 0
+    enabled = site_settings.sourcing_alerts_enabled()
+    sent = 0
+    with transaction.atomic():
+        for booking in Booking.objects.filter(pk__in=booking_ids).order_by("pk"):
+            if not _is_real_booking(booking, now) or booking.event_date < timezone.localdate(now):
+                continue
+            needs = list(_open_needs(booking).select_for_update().order_by("pk"))
+            grew = any(need.quantity > need.alerted_quantity for need in needs)
+            for need in needs:
+                if need.alerted_quantity != need.quantity:
+                    need.alerted_quantity = need.quantity
+                    need.save(update_fields=["alerted_quantity", "updated_at"])
+            if grew and enabled and any(need.status == S.NEEDED for need in needs):
+                suffix = str(int(now.timestamp() * 1_000_000))
+                if dispatch.queue(booking, ALERT_KIND, suffix):
+                    sent += 1
+    return sent
+
+
+def alert_booking(booking):
+    """alert_owner for one booking, once it may have stopped being a cart (paid, or held)."""
+    return alert_owner([booking.pk])

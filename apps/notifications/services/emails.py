@@ -383,6 +383,28 @@ def build_owner_balance_unpaid(booking_id):
     )
 
 
+def build_owner_sourcing(booking_id):
+    """What the owner must rent in for one booking, every item in one email."""
+    from apps.bookings.services import sourcing
+
+    booking = Booking.objects.get(pk=booking_id)
+    if not messages.still_applies("owner_sourcing", booking):
+        return None
+    urgent = sourcing.is_urgent(booking.event_date)
+    prefix = "URGENT: " if urgent else ""
+    path = reverse("dashboard:booking", args=[booking.pk]) + "?section=items"
+    return _owner(
+        "owner_sourcing",
+        f"owner_sourcing:{booking.pk}",
+        booking,
+        f"{prefix}Items to source for booking #{booking.pk}, "
+        f"event {booking.event_date:%a, %b} {booking.event_date.day}",
+        lines=sourcing.alert_lines(booking),
+        urgent=urgent,
+        sourcing_url=_absolute(path),
+    )
+
+
 BUILDERS = {
     "payment_deadline": build_payment_deadline,
     "balance_due": build_balance_due,
@@ -401,6 +423,7 @@ BUILDERS = {
     "owner_payment": build_owner_payment,
     "owner_customer_request": build_owner_customer_request,
     "customer_request_reply": build_customer_request_reply,
+    "owner_sourcing": build_owner_sourcing,
 }
 
 
@@ -430,7 +453,7 @@ def send(kind, object_id, key_suffix=""):
     builder = BUILDERS[kind]
     email = builder(object_id)
     if email is None:
-        if kind in REMINDER_BUILDERS:
+        if kind in REMINDER_BUILDERS or kind == "owner_sourcing":
             booking = Booking.objects.filter(pk=object_id).first()
             key = dispatch.make_key(kind, booking, key_suffix) if booking else ""
             Notification.objects.filter(
