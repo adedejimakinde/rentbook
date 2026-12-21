@@ -8,7 +8,7 @@
   {% endif %}
   {% if result.event_date %}
   <p class="text-small font-bold">{{ result.event_date|date:"l, F j, Y" }} is saved for your visit.</p>
-  <a href="{% url 'catalogue:list' %}" class="btn btn-primary btn-lg btn-block">See what is available</a>
+  <a href="{% url 'catalogue:list' %}" class="btn btn-primary btn-lg btn-block">{% if hide_stock %}See prices for your date{% else %}See what is available{% endif %}</a>
   {% endif %}
 </div>
 {% if htmx %}{% include "core/_quick_check_zip.html" with oob=True needs_zip=result.needs_zip zip_hint=result.zip_hint %}{% endif %}

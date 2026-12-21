@@ -11,7 +11,7 @@ from django.db import transaction
 from django.utils import timezone
 
 from apps.bookings.models import Booking, BookingItem, BookingLogEntry
-from apps.bookings.services import availability, quote
+from apps.bookings.services import availability, quote, sourcing
 from apps.invoices import hooks as documents
 from apps.payments.models import Payment
 from apps.payments.services import ledger
@@ -112,6 +112,7 @@ def cancel_booking(booking, *, by=None, override_note=""):
                 "updated_at",
             ]
         )
+        sourcing.sync_booking(booking)
     return booking
 
 
@@ -165,6 +166,7 @@ def reopen_booking(booking):
                 "updated_at",
             ]
         )
+        sourcing.sync_booking(booking)
     return booking
 
 
@@ -234,6 +236,7 @@ def mark_returned(booking):
             raise BookingStateError("Only a delivered booking can be marked returned.")
         booking.status = Booking.Status.RETURNED
         booking.save(update_fields=["status", "updated_at"])
+        sourcing.sync_booking(booking)
     return booking
 
 
@@ -296,6 +299,7 @@ def change_item(booking, variant, *, quantity, unit_price=None, by=None, overrid
             line.save(update_fields=["quantity", "unit_price", "updated_at"])
         _reprice(booking, extra_fields=OVERRIDE_FIELDS + ["needs_attention"])
         ledger.reassess_after_change(booking)
+        sourcing.sync_needs({variant.pk})
         documents.booking_changed(booking)
     return booking
 

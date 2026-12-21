@@ -51,3 +51,13 @@ def run_tasks(monkeypatch):
 
     monkeypatch.setattr(queue, "enqueue", run)
     return ran
+
+
+@pytest.fixture
+def stock_limits(db):
+    """Show stock to customers and cap bookings at it: the owner's switch turned off."""
+    from apps.core import site_settings
+    from apps.core.models import SiteSettings
+
+    SiteSettings.objects.update_or_create(pk=1, defaults={"hide_stock_from_customers": False})
+    site_settings.forget()

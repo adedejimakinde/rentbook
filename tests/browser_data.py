@@ -17,8 +17,8 @@ from django.test import Client
 from django.urls import reverse
 from django.utils import timezone
 
-from apps.bookings.models import Booking, BookingRequest
-from apps.bookings.services import links
+from apps.bookings.models import Booking, BookingRequest, SourcingNeed
+from apps.bookings.services import links, sourcing
 from apps.bookings.tests.factories import (
     BookingItemFactory,
     CategoryFactory,
@@ -260,4 +260,34 @@ def staff_pages(live_server):
             item=ItemFactory(name="Extra large popcorn machine " * 2, needs_power=True)
         )
         BookingItemFactory(booking=booking, variant=popcorn, quantity=2)
+        if number < 3:
+            add_sourced_line(booking, number)
     return live_server.url, session_for(owner), session_for(crew), today
+
+
+SOURCED_STEPS = (
+    [],
+    [SourcingNeed.Status.ARRANGED],
+    [SourcingNeed.Status.ARRANGED, SourcingNeed.Status.RECEIVED],
+)
+
+
+def add_sourced_line(booking, number):
+    """A line she owns none of, so it is sourced; later bookings' needs are further along."""
+    chairs = ItemVariantFactory(
+        item=ItemFactory(name="White resin folding chair with padded seat"),
+        name="Garden ceremony",
+        stock_quantity=0,
+    )
+    BookingItemFactory(booking=booking, variant=chairs, quantity=120)
+    sourcing.sync_needs([chairs.pk])
+    need = booking.sourcing_needs.get()
+    for status in SOURCED_STEPS[number]:
+        sourcing.update_need(
+            need.pk,
+            status=status,
+            vendor_name="Dallas Party and Tent Rental Supply Company of North Texas",
+            vendor_phone="(214) 555-0199",
+            cost=Decimal("1234.50"),
+            notes="Pick up at the loading dock behind the warehouse, ask for Jordan. " * 2,
+        )

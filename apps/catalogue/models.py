@@ -88,6 +88,12 @@ class Item(TimeStampedModel):
         help_text="Refundable caution deposit per unit rented. Leave at 0 for none.",
     )
     is_active = models.BooleanField(default=True)
+    can_source_from_vendors = models.BooleanField(
+        "Can source from vendors",
+        default=True,
+        help_text="When a booking needs more than you own, rent the extra from other vendors. "
+        "Turn off to cap bookings at your own stock.",
+    )
     image_style = models.CharField(
         max_length=10,
         choices=ImageStyle.choices,

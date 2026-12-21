@@ -503,10 +503,12 @@ class BookingLogEntry(TimeStampedModel):
     RESOLVED_ATTENTION = "resolved_attention"
     BALANCE_OVERDUE = "balance_overdue"
     CUSTOMER_REQUEST = "customer_request"
+    SOURCING = "sourcing"
     LABELS = {
         RESOLVED_ATTENTION: "Resolved attention",
         BALANCE_OVERDUE: "Balance overdue",
         CUSTOMER_REQUEST: "Customer request",
+        SOURCING: "Sourcing",
     }
 
     booking = models.ForeignKey(Booking, on_delete=models.CASCADE, related_name="log")
@@ -646,3 +648,80 @@ class BookingRequest(TimeStampedModel):
 
     def __str__(self):
         return f"{self.get_kind_display()} request on booking #{self.booking_id}"
+
+
+class SourcingNeed(TimeStampedModel):
+    """Units a booking needs beyond the owner's own stock, rented in from another vendor.
+
+    Created and kept in step by apps.bookings.services.sourcing whenever stock is
+    reserved, changed or released. quantity is how many units are short now. A need
+    the owner has arranged, received or returned is never removed: if the shortfall
+    later goes away it is flagged no_longer_needed so she can tell the vendor.
+    """
+
+    class Status(models.TextChoices):
+        NEEDED = "needed", "Needed"
+        ARRANGED = "arranged", "Arranged"
+        RECEIVED = "received", "Received"
+        RETURNED = "returned", "Returned to vendor"
+        CANCELLED = "cancelled", "Cancelled"
+
+    OPEN_STATUSES = (Status.NEEDED, Status.ARRANGED, Status.RECEIVED)
+
+    booking = models.ForeignKey(Booking, on_delete=models.CASCADE, related_name="sourcing_needs")
+    variant = models.ForeignKey(
+        "catalogue.ItemVariant", on_delete=models.PROTECT, related_name="sourcing_needs"
+    )
+    quantity = models.PositiveIntegerField(validators=[MinValueValidator(1)])
+    event_date = models.DateField(db_index=True)
+    status = models.CharField(
+        max_length=10, choices=Status.choices, default=Status.NEEDED, db_index=True
+    )
+    vendor_name = models.CharField(max_length=150, blank=True)
+    vendor_phone = models.CharField(max_length=30, blank=True)
+    cost = models.DecimalField(
+        max_digits=10,
+        decimal_places=2,
+        null=True,
+        blank=True,
+        validators=[MinValueValidator(0)],
+        help_text="What the vendor charges for these units, in USD.",
+    )
+    notes = models.TextField(blank=True)
+    no_longer_needed = models.BooleanField(
+        default=False, help_text="The shortfall went away after this was arranged."
+    )
+    quantity_changed = models.BooleanField(
+        default=False, help_text="The shortfall changed after this was arranged."
+    )
+    alerted_quantity = models.PositiveIntegerField(
+        default=0, help_text="The quantity the owner was last alerted about."
+    )
+    updated_by = models.ForeignKey(
+        settings.AUTH_USER_MODEL,
+        on_delete=models.SET_NULL,
+        null=True,
+        blank=True,
+        related_name="+",
+    )
+
+    class Meta:
+        ordering = ["event_date", "pk"]
+        permissions = [("view_sourcing_cost", "Can see what vendors charge for sourced items")]
+        constraints = [
+            models.CheckConstraint(
+                condition=models.Q(quantity__gte=1), name="sourcing_need_quantity_at_least_1"
+            ),
+            models.UniqueConstraint(
+                fields=["booking", "variant"],
+                condition=Q(status__in=["needed", "arranged", "received"]),
+                name="one_open_sourcing_need_per_line",
+            ),
+        ]
+
+    def __str__(self):
+        return f"{self.quantity} x {self.variant} for booking #{self.booking_id}"
+
+    @property
+    def is_open(self):
+        return self.status in self.OPEN_STATUSES

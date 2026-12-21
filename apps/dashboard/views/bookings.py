@@ -6,6 +6,7 @@ from django.shortcuts import get_object_or_404, redirect, render
 from django.views.decorators.http import require_POST
 
 from apps.bookings.models import Booking
+from apps.bookings.services import sourcing
 from apps.dashboard.services import booking_detail
 from apps.dashboard.services import bookings_list as list_service
 from apps.dashboard.services.visibility import visibility_for
@@ -29,6 +30,8 @@ def booking_list(request):
     )
     if is_htmx(request) and request.headers.get("HX-Target") == "booking-results":
         return render(request, "dashboard/_booking_results.html", context)
+    if request.user.has_perm("bookings.view_sourcingneed"):
+        context["sourcing_count"] = sourcing.filter_counts()["needed"]
     return render(request, "dashboard/bookings.html", context)
 
 

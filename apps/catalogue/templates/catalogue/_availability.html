@@ -3,7 +3,7 @@
 {% elif status %}
 <p class="flex items-start gap-2 text-small font-bold {% if status.code == 'available' %}text-success{% elif status.code == 'limited' %}text-warning{% elif status.code == 'unavailable' %}text-danger{% else %}text-brand{% endif %}">{% if status.code == 'available' %}{% icon "check-circle" 18 css="mt-px shrink-0" %}{% else %}{% icon "info" 18 css="mt-px shrink-0" %}{% endif %}<span>{{ status.label }} ({{ event_date|date:"D, M j" }}).</span></p>
 {% else %}
-<p class="text-small font-bold text-ink-muted">Pick your event date to see live availability.</p>
+{% if not event_date %}<p class="text-small font-bold text-ink-muted">{% if hide_stock %}Pick your event date to see your price.{% else %}Pick your event date to see live availability.{% endif %}</p>{% elif not hide_stock %}<p class="text-small font-bold text-ink-muted">Pick your event date to see live availability.</p>{% endif %}
 {% endif %}
 {% if selected %}<div id="add-result-variant-{{ selected.pk }}" class="empty:hidden mt-2" aria-live="polite"></div>
 <div class="sticky-bar lg-static lg:mt-3">

@@ -51,7 +51,7 @@
             {% include "components/_stepper.html" with id="item-qty" value=quantity %}
           </div>
         </div>
-        <noscript><button type="submit" class="btn btn-secondary mt-3">Check availability</button></noscript>
+        <noscript><button type="submit" class="btn btn-secondary mt-3">{% if hide_stock %}Check prices{% else %}Check availability{% endif %}</button></noscript>
       </div>
     </form>
     <div id="availability" class="rounded-b-md bg-surface-soft px-3 pb-3 pt-2.5 sm:px-4 sm:pb-4 sm:pt-3" aria-live="polite">{% include "catalogue/_availability.html" %}</div>

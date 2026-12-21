@@ -229,8 +229,7 @@ def build_quote(lines, event_date, zip_code, promo_code=None):
     for variant_id, quantity in item_requests.items():
         if variant_id in variants:
             needed[variant_id] += quantity
-    in_stock = availability.available_quantities(variants.values(), event_date)
-    short = {variant_id for variant_id, wanted in needed.items() if wanted > in_stock[variant_id]}
+    short = availability.short_variant_ids(variants.values(), needed, event_date)
 
     quote_lines = []
     for variant_id, quantity in item_requests.items():

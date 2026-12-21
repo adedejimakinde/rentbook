@@ -36,6 +36,11 @@ OFFICE_PERMISSIONS = [
     *((app, f"view_{model}") for app, models in VIEW_ONLY.items() for model in models),
 ]
 
+# Granted by migration 0004, after the SourcingNeed model exists. Owner gets them as well.
+SOURCING_PERMISSIONS = [
+    ("bookings", f"{action}_sourcingneed") for action in ("view", "add", "change")
+]
+
 CREW_PERMISSIONS = [
     ("bookings", "view_booking"),
     ("bookings", "view_bookingitem"),

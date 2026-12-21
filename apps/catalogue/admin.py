@@ -111,6 +111,7 @@ class ItemAdminForm(forms.ModelForm):
             "needs_power",
             "image_style",
             "is_active",
+            "can_source_from_vendors",
         ]
 
     def __init__(self, *args, **kwargs):
@@ -160,7 +161,7 @@ class ItemAdmin(ModelAdmin):
         "is_active",
         "photos_link",
     ]
-    list_filter = ["is_active", "is_featured", "image_style", "category"]
+    list_filter = ["is_active", "can_source_from_vendors", "is_featured", "image_style", "category"]
     list_select_related = ["category"]
     search_fields = ["name", "description"]
     prepopulated_fields = {"slug": ["name"]}

@@ -168,6 +168,7 @@ def test_holds_expiring_within_24_hours_only(today):
     assert [card.booking.pk for card in cards if card.kind == "hold"] == [soon.pk]
 
 
+@pytest.mark.usefixtures("stock_limits")
 def test_stock_warnings_list_bookings_left_short_by_damage(today):
     from apps.bookings.tests.factories import BookingItemFactory, StockAdjustmentFactory
 

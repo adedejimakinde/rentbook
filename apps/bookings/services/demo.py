@@ -807,4 +807,8 @@ def seed_demo(photos=True):
             continue
         _create_booking(spec, today, now, staff)
         result["bookings"] += 1
+    if result["bookings"]:
+        from apps.bookings.services import sourcing
+
+        sourcing.sync_needs(BookingItem.objects.values_list("variant_id", flat=True).distinct())
     return result

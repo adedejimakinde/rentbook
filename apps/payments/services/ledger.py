@@ -13,7 +13,7 @@ from django.db import transaction
 from django.utils import timezone
 
 from apps.bookings.models import Booking, PromoCode
-from apps.bookings.services import availability
+from apps.bookings.services import availability, sourcing
 from apps.invoices import hooks as documents
 from apps.notifications import hooks as notify
 from apps.payments.models import Payment
@@ -126,6 +126,14 @@ def _money_in(booking, payment):
     documents.payment_succeeded(payment, confirmed=confirmed)
 
 
+def _sync_if_stock_changed(booking, was_holding):
+    """Update sourcing needs when a booking started or stopped holding stock, and alert the owner
+    once a paid or held booking needs items she has not been told about."""
+    if was_holding != (booking.status in availability.STOCK_HOLDING_STATUSES):
+        sourcing.sync_booking(booking)
+    sourcing.alert_booking(booking)
+
+
 def _apply_money_in(booking):
     """Move a locked booking forward after rental money arrived.
 
@@ -136,6 +144,7 @@ def _apply_money_in(booking):
     _redeem_promo(booking)
     paid, total, deposit = booking.amount_paid, booking.total, booking.deposit_amount
     status = booking.status
+    was_holding = has_live_hold(booking) or status in SECURED_STATUSES
 
     if status in FULFILLED_STATUSES:
         can_progress = False
@@ -168,11 +177,13 @@ def _apply_money_in(booking):
             "updated_at",
         ]
     )
+    _sync_if_stock_changed(booking, was_holding)
 
 
 def _apply_money_out(booking):
     """Re-evaluate a locked booking after rental money was refunded."""
     paid, total, deposit = booking.amount_paid, booking.total, booking.deposit_amount
+    was_holding = booking.status in availability.STOCK_HOLDING_STATUSES
     if booking.status in FULFILLED_STATUSES:
         booking.needs_attention |= paid < total
     elif booking.status in (Booking.Status.HELD, *SECURED_STATUSES):
@@ -196,6 +207,7 @@ def _apply_money_out(booking):
             "updated_at",
         ]
     )
+    _sync_if_stock_changed(booking, was_holding)
 
 
 def _apply_refund_reversal(booking):
@@ -270,6 +282,7 @@ def record_processing(payment_id, *, payment_intent_id=None):
 def _hold_while_clearing(booking):
     """Keep a locked booking's stock for the days an ACH payment takes to clear."""
     clearing_until = timezone.now() + timedelta(days=settings.ACH_HOLD_DAYS)
+    was_holding = has_live_hold(booking) or booking.status in SECURED_STATUSES
     if has_live_hold(booking):
         booking.hold_expires_at = max(booking.hold_expires_at, clearing_until)
     elif booking.status in (Booking.Status.HELD, *REOPENABLE_STATUSES):
@@ -281,6 +294,7 @@ def _hold_while_clearing(booking):
     elif booking.status not in SECURED_STATUSES:
         booking.needs_attention = True
     booking.save(update_fields=["status", "hold_expires_at", "needs_attention", "updated_at"])
+    _sync_if_stock_changed(booking, was_holding)
 
 
 def record_failure(payment_id, *, method=None):

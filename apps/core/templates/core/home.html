@@ -43,7 +43,7 @@
 
     <div id="check" class="relative z-10 mx-3 -mt-8 [grid-area:card] sm:mx-4 sm:-mt-9 md:mx-0 md:mt-6" aria-labelledby="check-heading">
       <div class="rounded-md bg-surface p-3 shadow-lift sm:rounded-[20px] sm:p-4">
-        <h2 id="check-heading" class="sr-only">Check availability</h2>
+        <h2 id="check-heading" class="sr-only">{% if hide_stock %}Check prices for your date{% else %}Check availability{% endif %}</h2>
         {% include "core/_quick_check_form.html" %}
         <div id="quick-check-result" aria-live="polite"></div>
       </div>
@@ -88,7 +88,7 @@
 <section id="how" class="section wrap reveal" aria-labelledby="how-heading">
   {% include "components/_section_header.html" with eyebrow="How it works" title="Three steps. We do the heavy lifting." id="how-heading" %}
   <ol class="mt-4 grid grid-cols-1 gap-4 sm:mt-5 sm:gap-5 md:grid-cols-3 md:gap-8">
-    <li class="flex items-start gap-4"><span class="step-num" aria-hidden="true">1</span><div class="space-y-1 pt-0.5"><h3 class="t-h3">Pick your date and address</h3><p class="text-[14px] text-ink-muted">See instantly what is free and what delivery costs.</p></div></li>
+    <li class="flex items-start gap-4"><span class="step-num" aria-hidden="true">1</span><div class="space-y-1 pt-0.5"><h3 class="t-h3">Pick your date and address</h3><p class="text-[14px] text-ink-muted">{% if hide_stock %}See your prices and what delivery costs, instantly.{% else %}See instantly what is free and what delivery costs.{% endif %}</p></div></li>
     <li class="flex items-start gap-4"><span class="step-num" aria-hidden="true">2</span><div class="space-y-1 pt-0.5"><h3 class="t-h3">Check out and pay online</h3><p class="text-[14px] text-ink-muted">Pay a deposit by card, bank, Zelle or Cash App. Your invoice arrives right away.</p></div></li>
     <li class="flex items-start gap-4"><span class="step-num" aria-hidden="true">3</span><div class="space-y-1 pt-0.5"><h3 class="t-h3">We deliver, set up, pick up</h3><p class="text-[14px] text-ink-muted">Our crew arrives before your guests and clears everything after.</p></div></li>
   </ol>

@@ -79,7 +79,7 @@
 
 <section class="card p-3 sm:p-4 md:p-5 lg:sticky lg:top-4" aria-labelledby="quote-heading">
   <h2 id="quote-heading" class="text-h3 font-bold">Your quote</h2>
-  {% if cart.quote %}{% include "bookings/_quote.html" %}{% else %}<p class="mt-2 text-small text-ink-muted">Choose your event date and delivery address above to see prices, fees and availability.</p>{% endif %}
+  {% if cart.quote %}{% include "bookings/_quote.html" %}{% else %}<p class="mt-2 text-small text-ink-muted">Choose your event date and delivery address above to see prices{% if hide_stock %} and fees{% else %}, fees and availability{% endif %}.</p>{% endif %}
   <div class="sticky-bar lg-static lg:mt-4">
     <div class="sticky-bar-inner">
       {% if cart.is_bookable %}<a href="{% url 'bookings:step' 'event' %}" class="btn btn-primary btn-lg btn-block sm:min-h-[52px] sm:text-[16px]">Check out{% icon "chevron-right" 18 stroke=2.5 %}</a>

@@ -1,0 +1,16 @@
+{% load core_tags %}<div id="sourcing-results" class="app-loading">
+  <nav class="app-chips pb-1 pt-1" aria-label="Show sourcing">
+    {% for chip in chips %}<a href="?filter={{ chip.key }}" hx-get="?filter={{ chip.key }}" hx-target="#sourcing-results" hx-swap="outerHTML" hx-push-url="true" class="chip"{% if chip.active %} aria-current="page"{% endif %}>{{ chip.label }}{% if chip.count %}<span class="chip-count" aria-label="{{ chip.count }} items">{{ chip.count }}</span>{% endif %}</a>{% endfor %}
+  </nav>
+  {% if rows %}
+  <ul class="app-card app-list mt-2" role="list">
+    {% for row in rows %}{% include "dashboard/_sourcing_need.html" with need=row.need can_edit_sourcing=row.can_edit_sourcing sees_cost=row.sees_cost next_status=row.next_status awaiting=row.awaiting %}{% endfor %}
+  </ul>
+  {% else %}
+  <div class="app-card app-empty mt-2">
+    <span class="app-empty-icon{% if active_filter != 'needed' %} app-empty-icon-muted{% endif %}" aria-hidden="true">{% if active_filter == "needed" %}{% icon "check" 26 stroke=2.2 %}{% else %}{% icon "truck" 24 stroke=1.8 %}{% endif %}</span>
+    <p class="app-empty-title">{% if active_filter == "needed" %}Nothing to source{% else %}Nothing here{% endif %}</p>
+    <p class="app-empty-text">{% if active_filter == "needed" %}Every booking is covered by your own stock or a vendor.{% else %}Items move here as you update them.{% endif %}</p>
+  </div>
+  {% endif %}
+</div>

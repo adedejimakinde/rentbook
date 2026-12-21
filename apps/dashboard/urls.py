@@ -3,7 +3,7 @@
 from django.contrib import admin
 from django.urls import path
 
-from apps.dashboard.views import bookings, items, more, schedule, today
+from apps.dashboard.views import bookings, items, more, schedule, sourcing, today
 
 app_name = "dashboard"
 
@@ -14,6 +14,8 @@ urlpatterns = [
     # Bookings
     path("bookings/", bookings.booking_list, name="bookings"),
     path("bookings/<int:booking_id>/", bookings.booking, name="booking"),
+    path("bookings/sourcing/", sourcing.sourcing_list, name="sourcing"),
+    path("bookings/sourcing/<int:need_id>/", sourcing.sourcing_update, name="sourcing_update"),
     path(
         "bookings/<int:booking_id>/send-balance/", today.send_balance, name="booking_send_balance"
     ),

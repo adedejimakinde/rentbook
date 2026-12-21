@@ -37,7 +37,7 @@ from apps.bookings.models import (
     DeliveryZone,
     PromoCode,
 )
-from apps.bookings.services import availability, lifecycle, payment_terms, quote
+from apps.bookings.services import availability, lifecycle, payment_terms, quote, sourcing
 from apps.dashboard.services.money import with_money
 from apps.dashboard.services.visibility import visibility_for
 from apps.invoices.admin import documents_table
@@ -542,7 +542,7 @@ class BookingAdmin(BookingPaymentActionsMixin, ModelAdmin):
         return fields
 
     def save_related(self, request, form, formsets, change):
-        """Once the lines are saved, recompute tax and caution from them (no payments yet)."""
+        """Once the lines are saved, recompute tax and caution and update sourcing needs."""
         super().save_related(request, form, formsets, change)
         if not change:
             fields = payment_terms.apply_terms(form.instance)
@@ -551,6 +551,7 @@ class BookingAdmin(BookingPaymentActionsMixin, ModelAdmin):
             payment_terms.follow_event_date(form.instance, form.initial.get("event_date"))
         if not has_payments(form.instance):
             quote.reprice_booking(form.instance)
+        sourcing.sync_booking(form.instance)
 
     def get_actions(self, request):
         """Bookings are deleted one at a time, where stock and payments are checked."""

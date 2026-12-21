@@ -1,8 +1,9 @@
 {% load core_tags dash %}<section id="needs-attention" class="app-section" aria-labelledby="attention-heading">
-  <h2 id="attention-heading" class="app-section-title"><span>Needs your attention{% if cards %} <span class="chip-count">{{ cards|length }}</span>{% endif %}</span></h2>
+  <h2 id="attention-heading" class="app-section-title"><span>Needs your attention{% if cards or sourcing_total %} <span class="chip-count">{{ cards|length|add:sourcing_total }}</span>{% endif %}</span></h2>
   {% if error %}<p role="alert" class="alert alert-danger mb-2">{{ error }}</p>{% endif %}
-  {% if cards %}
+  {% if cards or sourcing_total %}
   <ul class="app-card app-list" role="list">
+    {% if sourcing_total %}{% include "dashboard/_sourcing_card.html" %}{% endif %}
     {% for card in cards %}
     <li class="att-card">
       <span class="app-icon app-icon-{{ card.tone }}" aria-hidden="true">{% icon card.icon 18 stroke=2 %}</span>

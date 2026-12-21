@@ -331,6 +331,11 @@ def money(request):
         counts=more.reconciliation_counts(),
         payments=more.recent_payments(),
         bookings_url=reverse("dashboard:bookings"),
+        sourcing_cost=(
+            more.sourcing_cost(summary.month_start, summary.month_after)
+            if request.user.has_perm("bookings.view_sourcing_cost")
+            else None
+        ),
     )
 
 

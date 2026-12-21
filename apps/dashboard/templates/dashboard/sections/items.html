@@ -9,6 +9,14 @@
     <li class="app-row"><span class="app-icon" aria-hidden="true">{% icon "grid" 18 %}</span><span class="app-row-main"><span class="app-row-title">{{ row.quantity }} × {{ row.name }}</span><span class="app-row-text">{% if row.in_package %}{{ row.in_package }} in a package{% if show_money %} · {% endif %}{% endif %}{% if show_money %}{{ row.price|dollars }} each{% endif %}</span></span>{% if show_money %}<span class="app-row-end app-row-value">{{ row.amount|dollars }}</span>{% endif %}</li>
     {% endfor %}
   </ul>
+  {% if sourcing_rows %}
+  <h3 id="sourcing-heading" class="app-section-title mt-4"><span>From other vendors</span>{% if perms.bookings.view_sourcingneed %}<a href="{% url 'dashboard:sourcing' %}" class="inline-flex min-h-11 items-center px-1 text-small font-bold text-brand">All sourcing</a>{% endif %}</h3>
+  <p class="app-sub mb-2 px-1">More than you own on this date. Rent the extra in and fill in the vendor.</p>
+  <ul class="app-card app-list" role="list" aria-labelledby="sourcing-heading">
+    {% for row in sourcing_rows %}{% include "dashboard/_sourcing_need.html" with need=row.need can_edit_sourcing=row.can_edit_sourcing sees_cost=row.sees_cost next_status=row.next_status awaiting=row.awaiting show_booking=False %}{% endfor %}
+  </ul>
+  {% if sees_sourcing_cost %}<div class="app-card mt-3 py-1"><div class="app-sum"><span>Cost of sourcing <span class="text-caption text-ink-muted">(only you see this)</span></span><span>{{ sourcing_cost|dollars }}</span></div></div>{% endif %}
+  {% endif %}
   {% if show_money %}
   <div class="app-card mt-3 py-1">
     {% if booking.delivery_fee %}<div class="app-sum"><span>Delivery</span><span>{{ booking.delivery_fee|dollars }}</span></div>{% endif %}

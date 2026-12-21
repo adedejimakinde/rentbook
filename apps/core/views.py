@@ -110,7 +110,7 @@ def quick_check(request):
     return _page(
         request,
         template,
-        "Check availability",
+        "Check prices for your date" if site_settings.hide_stock() else "Check availability",
         "Check your event date and delivery address for a DFW party rental.",
         result=result,
         htmx=htmx,

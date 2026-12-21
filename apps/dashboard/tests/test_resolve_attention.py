@@ -81,6 +81,7 @@ def test_refused_while_a_refund_is_pending_but_not_once_it_has_failed_or_settled
     assert booking.needs_attention is False
 
 
+@pytest.mark.usefixtures("stock_limits")
 def test_refused_while_stock_is_still_short(owner):
     booking = flagged()
     variant = booking.items.get().variant

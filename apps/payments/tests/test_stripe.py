@@ -313,6 +313,7 @@ def test_payment_after_hold_lapsed_is_kept_and_rebooks_when_stock_is_free(client
     assert not booking.needs_attention
 
 
+@pytest.mark.usefixtures("stock_limits")
 def test_payment_after_hold_lapsed_and_stock_taken_is_kept_and_flagged(client):
     variant = ItemVariantFactory(stock_quantity=1)
     booking = held_booking(total="0.00", delivery_fee=D("200.00"))
@@ -466,6 +467,7 @@ def _one_unit_booking(variant):
     return booking
 
 
+@pytest.mark.usefixtures("stock_limits")
 def test_late_ach_webhook_does_not_revive_a_lapsed_hold_when_stock_is_gone(client, sessions):
     variant = ItemVariantFactory(stock_quantity=1)
     booking = _one_unit_booking(variant)

@@ -50,8 +50,9 @@ def _flag_after_commit(bookings):
 
 
 def _left_short(variant_ids):
-    from apps.bookings.services import availability
+    from apps.bookings.services import availability, sourcing
 
+    sourcing.sync_needs(variant_ids)
     short = availability.bookings_left_short(variant_ids)
     _flag_after_commit(short)
     return short

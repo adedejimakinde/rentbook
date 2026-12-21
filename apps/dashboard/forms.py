@@ -45,11 +45,13 @@ class ItemPricesForm(forms.ModelForm):
 
     class Meta:
         model = Item
-        fields = ["base_price", "caution_fee"]
+        fields = ["base_price", "caution_fee", "can_source_from_vendors"]
         labels = {"base_price": "Price per unit", "caution_fee": "Caution deposit per unit"}
         help_texts = {
             "base_price": "Options without their own price use this.",
             "caution_fee": "Refundable. Leave at 0 for none.",
+            "can_source_from_vendors": "When a booking needs more than you own, rent the extra "
+            "from other vendors. Off: customers can book only what you own.",
         }
 
 
@@ -114,3 +116,31 @@ def without_hidden_initial(form):
     for field in form.fields.values():
         field.show_hidden_initial = False
     return form
+
+
+class SourcingNeedForm(forms.Form):
+    """The vendor's details for units rented in. Cost is left out for staff who may not see it."""
+
+    vendor_name = forms.CharField(label="Vendor", max_length=150, required=False)
+    vendor_phone = forms.CharField(
+        label="Vendor phone",
+        max_length=30,
+        required=False,
+        widget=forms.TextInput(attrs={"type": "tel", "autocomplete": "off"}),
+    )
+    cost = forms.DecimalField(
+        label="What the vendor charges",
+        max_digits=10,
+        decimal_places=2,
+        min_value=0,
+        required=False,
+        help_text="In dollars, for all these units. Only you see this.",
+    )
+    notes = forms.CharField(
+        label="Notes", required=False, widget=forms.Textarea(attrs={"rows": 2}), max_length=1000
+    )
+
+    def __init__(self, *args, show_cost=True, **kwargs):
+        super().__init__(*args, **kwargs)
+        if not show_cost:
+            del self.fields["cost"]

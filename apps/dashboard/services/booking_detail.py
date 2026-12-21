@@ -13,6 +13,7 @@ from django.urls import reverse
 from django.utils import timezone
 
 from apps.bookings.models import Booking, BookingRequest
+from apps.bookings.services import sourcing
 from apps.dashboard.services.bookings_list import card_style
 from apps.dashboard.services.money import with_money
 from apps.dashboard.services.visibility import visibility_for
@@ -26,6 +27,9 @@ TAX = "bookings.can_set_tax_exemption"
 SEE_LOG = "bookings.view_bookinglogentry"
 SEE_MESSAGES = "notifications.view_notification"
 CREW = "bookings.view_crew_schedule"
+SEE_SOURCING = "bookings.view_sourcingneed"
+CHANGE_SOURCING = "bookings.change_sourcingneed"
+SEE_SOURCING_COST = "bookings.view_sourcing_cost"
 
 # key -> (label, any one of these permissions; empty for everyone who can see the booking)
 SECTIONS = {
@@ -49,6 +53,7 @@ MESSAGE_NAMES = {
     "owner_payment": "Payment alert to you",
     "owner_balance_unpaid": "Unpaid balance alert to you",
     "owner_customer_request": "Request alert to you",
+    "owner_sourcing": "Items to source alert to you",
 }
 
 
@@ -229,7 +234,25 @@ def section_data(section, booking, user):
             }
             for package in booking.packages.order_by("pk")
         ]
-        return {"item_rows": rows, "package_rows": packages}
+        data = {"item_rows": rows, "package_rows": packages}
+        if user.has_perm(SEE_SOURCING):
+            needs = sourcing.booking_needs(booking)
+            sees_cost = user.has_perm(SEE_SOURCING_COST)
+            can_edit = user.has_perm(CHANGE_SOURCING)
+            awaiting = sourcing.awaiting_payment(booking)
+            data["sourcing_rows"] = [
+                {
+                    "need": need,
+                    "can_edit_sourcing": can_edit,
+                    "sees_cost": sees_cost,
+                    "next_status": sourcing.NEXT_STATUS.get(need.status),
+                    "awaiting": awaiting,
+                }
+                for need in needs
+            ]
+            data["sees_sourcing_cost"] = sees_cost
+            data["sourcing_cost"] = sourcing.cost_of(needs) if sees_cost else None
+        return data
     if section == "payments":
         return {
             "payments": list(booking.payments.order_by("-created_at", "-pk")),

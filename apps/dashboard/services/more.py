@@ -12,6 +12,7 @@ from django.urls import reverse
 from django.utils import timezone
 
 from apps.bookings.models import DeliveryZone, PromoCode
+from apps.bookings.services import sourcing
 from apps.catalogue.models import Package
 from apps.core import site_settings
 from apps.core.models import SiteImage, TeamMember
@@ -182,3 +183,8 @@ def contacts():
         ("TikTok", settings.SOCIAL_TIKTOK_URL or "Not set", settings.SOCIAL_TIKTOK_URL),
         ("Facebook", settings.SOCIAL_FACEBOOK_URL or "Not set", settings.SOCIAL_FACEBOOK_URL),
     ]
+
+
+def sourcing_cost(month_start, month_after):
+    """{"month": vendor cost for this month's events, "upcoming": for events from today on}."""
+    return sourcing.cost_summary(month_start, month_after, timezone.localdate())

@@ -14,7 +14,7 @@ from django.db import transaction
 from django.utils import timezone
 
 from apps.bookings.models import MANUAL_PAYMENT_CHOICES, Booking, PaymentPlan
-from apps.bookings.services import lifecycle, payment_terms
+from apps.bookings.services import lifecycle, payment_terms, sourcing
 from apps.bookings.services import quote as quote_service
 from apps.bookings.services.cart import line_requests
 from apps.core import site_settings
@@ -204,6 +204,7 @@ def submit_booking(lines, *, event_date, zip_code, promo_code, flow, plan, choic
             booking.hold_expires_at = now + timedelta(hours=settings.MANUAL_PAY_HOLD_HOURS)
             fields.append("hold_expires_at")
         booking.save(update_fields=fields)
+        sourcing.alert_booking(booking)
     return booking
 
 

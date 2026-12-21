@@ -45,6 +45,22 @@ PAGES = {
             ],
         ),
         (
+            "Stock",
+            [
+                (
+                    "hide_stock_from_customers",
+                    "Hide stock from customers",
+                    "No stock counts on the website; extra units come from other vendors",
+                ),
+                (
+                    "sourcing_alerts_enabled",
+                    "Alert me about items to source",
+                    "Email, and a text when alerts to you are on, when a booking needs more "
+                    "than you own",
+                ),
+            ],
+        ),
+        (
             "Ways to pay",
             [
                 ("card_ach_enabled", "Card and bank transfer", "Paid through Stripe"),

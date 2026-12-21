@@ -1,0 +1,18 @@
+{% load core_tags dash %}<li class="att-card">
+  <span class="app-icon {% if sourcing_rows.0.urgent %}app-icon-danger{% else %}app-icon-warning{% endif %}" aria-hidden="true">{% icon "truck" 18 stroke=2 %}</span>
+  <div class="min-w-0 flex-1">
+    <a href="{% url 'dashboard:sourcing' %}" class="block min-h-11">
+      <span class="app-row-title">Items to source</span>
+      <span class="app-row-text">{{ sourcing_total }} item{{ sourcing_total|pluralize }} need{{ sourcing_total|pluralize:"s," }} a vendor or a call. Soonest first.</span>
+    </a>
+    <ul class="mt-1 divide-y divide-border" role="list">
+      {% for row in sourcing_rows %}{% with need=row.need %}
+      <li><a href="{% url 'dashboard:booking' need.booking_id %}?section=items" class="flex min-h-11 flex-wrap items-center gap-x-2 gap-y-1 py-1.5">
+        <span class="min-w-0 flex-1 text-[14px] font-semibold [overflow-wrap:anywhere]">{{ need.quantity }} × {{ need.variant.item.name }}{% if need.variant.name != "Default" %} ({{ need.variant.name }}){% endif %}<span class="block text-caption font-medium text-ink-muted">{{ need.event_date|date:"D, M j" }} · #{{ need.booking_id }} {{ need.booking.customer_name }}{% if row.message %} · {{ row.message }}{% endif %}</span></span>
+        <span class="flex flex-wrap gap-1">{% if row.urgent %}<span class="badge badge-danger">Urgent</span>{% endif %}{% if row.awaiting_payment %}<span class="badge badge-muted">Awaiting payment</span>{% endif %}</span>
+      </a></li>
+      {% endwith %}{% endfor %}
+    </ul>
+    <div class="att-actions"><a href="{% url 'dashboard:sourcing' %}" class="btn btn-quiet btn-sm">Open sourcing{% icon "chevron-right" 16 stroke=2.5 %}</a></div>
+  </div>
+</li>

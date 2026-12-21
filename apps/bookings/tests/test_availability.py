@@ -143,6 +143,7 @@ class TestBufferDays:
 
         assert availability.available_quantity(variant, EVENT_DATE) == 1
 
+    @pytest.mark.usefixtures("stock_limits")
     def test_reserve_respects_buffer(self, settings):
         settings.BOOKING_BUFFER_DAYS = 2
         variant = ItemVariantFactory(stock_quantity=1)
@@ -185,6 +186,7 @@ class TestReserve:
 
         assert booking.hold_expires_at > in_minutes(59)
 
+    @pytest.mark.usefixtures("stock_limits")
     def test_shortage_raises_clear_error_and_creates_nothing(self):
         plenty = ItemVariantFactory(stock_quantity=10)
         short = ItemVariantFactory(stock_quantity=3, item__name="Gold Chiavari Chair")
@@ -199,12 +201,14 @@ class TestReserve:
         assert Booking.objects.count() == 1
         assert availability.available_quantity(plenty, EVENT_DATE) == 10
 
+    @pytest.mark.usefixtures("stock_limits")
     def test_duplicate_lines_for_a_variant_are_added_together(self):
         variant = ItemVariantFactory(stock_quantity=3)
 
         with pytest.raises(InsufficientStockError):
             availability.reserve([(variant, 2), (variant, 2)], EVENT_DATE, **CUSTOMER)
 
+    @pytest.mark.usefixtures("stock_limits")
     def test_damaged_stock_cannot_be_reserved(self):
         variant = ItemVariantFactory(stock_quantity=2)
         StockAdjustmentFactory(variant=variant, quantity=2)
@@ -222,6 +226,7 @@ class TestReserve:
 
 
 @pytest.mark.django_db(transaction=True)
+@pytest.mark.usefixtures("stock_limits")
 def test_two_simultaneous_reservations_for_the_last_unit_only_one_succeeds():
     variant = ItemVariantFactory(stock_quantity=1)
     barrier = threading.Barrier(2)
@@ -251,6 +256,7 @@ def test_two_simultaneous_reservations_for_the_last_unit_only_one_succeeds():
 
 
 @pytest.mark.django_db(transaction=True)
+@pytest.mark.usefixtures("stock_limits")
 def test_many_simultaneous_reservations_never_oversell():
     variant = ItemVariantFactory(stock_quantity=3)
     other = ItemVariantFactory(stock_quantity=3)

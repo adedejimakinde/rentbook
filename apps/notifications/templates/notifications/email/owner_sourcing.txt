@@ -1,0 +1,8 @@
+{% extends "notifications/email/base.txt" %}
+{% block heading %}{% if urgent %}URGENT: {% endif %}Items to source for booking #{{ booking.pk }}{% endblock %}
+{% block body %}{{ booking.customer_name }}'s event on {{ booking.event_date|date:"l, M j, Y" }} needs more than you own. Rent these in from another vendor:
+{% for line in lines %}
+- {{ line }}{% endfor %}
+
+Fill in the vendor and mark them arranged: {{ sourcing_url }}
+{% endblock %}

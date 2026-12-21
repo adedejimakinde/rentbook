@@ -148,6 +148,7 @@ def test_money_statuses_cannot_be_set_by_hand_on_a_booking_without_payments(admi
     assert booking.status == Status.ENQUIRY
 
 
+@pytest.mark.usefixtures("stock_limits")
 def test_moving_the_date_of_a_paid_booking_is_still_checked_against_stock(admin_client):
     variant = ItemVariantFactory(stock_quantity=1)
     other_day = EVENT_DATE + timedelta(days=30)

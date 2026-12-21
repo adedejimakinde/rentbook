@@ -1,0 +1,9 @@
+{% extends "notifications/email/base.html" %}
+{% block title %}{% if urgent %}URGENT: {% endif %}Items to source for booking #{{ booking.pk }}{% endblock %}
+{% block preheader %}{{ lines|join:", " }} for {{ booking.event_date|date:"M j" }}.{% endblock %}
+{% block heading %}{% if urgent %}URGENT: {% endif %}Items to source for booking #{{ booking.pk }}{% endblock %}
+{% block body %}
+<p style="margin:0 0 16px;">{{ booking.customer_name }}'s event on {{ booking.event_date|date:"l, M j, Y" }} needs more than you own. Rent these in from another vendor:</p>
+<ul style="margin:0 0 16px;padding-left:20px;">{% for line in lines %}<li>{{ line }}</li>{% endfor %}</ul>
+<p style="margin:0 0 16px;"><a href="{{ sourcing_url }}" style="color:#6a0dad;font-weight:bold;">Fill in the vendor</a></p>
+{% endblock %}

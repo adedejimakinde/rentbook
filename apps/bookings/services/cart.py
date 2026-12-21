@@ -208,7 +208,11 @@ def cart_view(request, event_date=None, zip_code=None):
     if event_date is None or not zip_code:
         names = _names(lines)
         if event_date is None:
-            view.errors["date"] = ["Choose your event date to see prices and availability."]
+            view.errors["date"] = [
+                "Choose your event date to see prices."
+                if site_settings.hide_stock()
+                else "Choose your event date to see prices and availability."
+            ]
         if not zip_code:
             view.errors["zip"] = ["Enter your delivery address to see delivery and setup fees."]
         view.lines = [

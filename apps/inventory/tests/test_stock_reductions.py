@@ -54,6 +54,7 @@ def test_damage_with_room_to_spare_leaves_bookings_alone(django_capture_on_commi
     assert flagged(paid) == [False]
 
 
+@pytest.mark.usefixtures("stock_limits")
 def test_damage_flags_the_newest_booking_left_short(django_capture_on_commit_callbacks):
     variant = ItemVariantFactory(stock_quantity=3)
     first = book(variant, 2)
@@ -83,6 +84,7 @@ def test_only_future_stock_holding_bookings_count(django_capture_on_commit_callb
     assert not any(flagged(past, lapsed, cancelled, enquiry, returned))
 
 
+@pytest.mark.usefixtures("stock_limits")
 def test_bookings_on_different_days_only_clash_within_the_buffer(
     settings, django_capture_on_commit_callbacks
 ):
@@ -99,6 +101,7 @@ def test_bookings_on_different_days_only_clash_within_the_buffer(
     assert flagged(monday, tuesday, friday) == [False, True, False]
 
 
+@pytest.mark.usefixtures("stock_limits")
 def test_cutting_stock_flags_bookings_left_short(django_capture_on_commit_callbacks):
     variant = ItemVariantFactory(stock_quantity=4)
     first = book(variant, 2)
@@ -125,6 +128,7 @@ def test_adjustment_is_validated_again_under_the_lock():
     assert StockAdjustment.objects.count() == 1
 
 
+@pytest.mark.usefixtures("stock_limits")
 def test_variant_row_is_locked_and_no_booking_is_touched_until_commit(
     django_capture_on_commit_callbacks,
 ):
@@ -156,6 +160,7 @@ def test_variant_row_is_locked_and_no_booking_is_touched_until_commit(
     assert flagged(booking) == [True]
 
 
+@pytest.mark.usefixtures("stock_limits")
 def test_bookings_left_short_reports_every_short_booking():
     variant = ItemVariantFactory(stock_quantity=2)
     book(variant, 2)
@@ -164,6 +169,7 @@ def test_bookings_left_short_reports_every_short_booking():
     assert availability.bookings_left_short([variant.pk]) == [later]
 
 
+@pytest.mark.usefixtures("stock_limits")
 def test_admin_stock_adjustment_warns_and_flags(admin_client, django_capture_on_commit_callbacks):
     variant = ItemVariantFactory(stock_quantity=1, item__name="Gold Chiavari Chair")
     booking = book(variant, 1)
