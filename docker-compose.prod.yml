@@ -21,11 +21,8 @@ x-logging: &logging
     max-size: "10m"
     max-file: "3"
 
+# web builds the image; worker and beat run the same image.
 x-app: &app
-  build:
-    context: .
-    args:
-      REQUIREMENTS: requirements.txt
   image: rentbook-app:latest
   env_file: .env
   environment:
@@ -45,6 +42,10 @@ x-app: &app
 services:
   web:
     <<: *app
+    build:
+      context: .
+      args:
+        REQUIREMENTS: requirements.txt
     # gthread: 2 processes x 4 threads fits one vCPU and keeps memory low. Workers are
     # recycled after about 1000 requests so a slow leak cannot grow without bound.
     command: >-
@@ -63,6 +64,7 @@ services:
 
   worker:
     <<: *app
+    pull_policy: never
     command: >-
       celery -A config worker --loglevel=info
       --concurrency 1 --max-tasks-per-child 100
@@ -73,6 +75,7 @@ services:
 
   beat:
     <<: *app
+    pull_policy: never
     command: celery -A config beat --loglevel=info --schedule /tmp/celerybeat-schedule
     deploy:
       resources:

@@ -32,11 +32,13 @@
 	}
 
 	# Hashed names from ManifestStaticFilesStorage never change: cache for a year.
+	# Other static files (unhashed names) for a day.
 	@static_hashed path_regexp \.[0-9a-f]{12}\.[A-Za-z0-9]+$
+	@static_plain not path_regexp \.[0-9a-f]{12}\.[A-Za-z0-9]+$
 	handle /static/* {
 		root * /srv
-		header Cache-Control "public, max-age=86400"
 		header @static_hashed Cache-Control "public, max-age=31536000, immutable"
+		header @static_plain Cache-Control "public, max-age=86400"
 		file_server {
 			precompressed br gzip
 		}
