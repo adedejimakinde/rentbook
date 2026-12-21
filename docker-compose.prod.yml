@@ -1,21 +1,38 @@
-# Production on the VPS: docker compose -f docker-compose.prod.yml up -d --build
-# Uses config.settings.prod, gunicorn and requirements.txt only. The code and the
-# built Tailwind CSS are baked into the image (no source mount) and nothing runs
-# the dev server. gunicorn listens on 127.0.0.1:8000 only; a reverse proxy on the
-# VPS (Caddy, see the README) terminates TLS in front of it.
-# Run migrations after each deploy:
+# Production on the VPS. Deploy with scripts/server/03-deploy.sh (see docs/DEPLOY.md),
+# which builds the images, runs migrate and collectstatic, starts everything and checks
+# /healthz. Manual equivalent:
+#   docker compose -f docker-compose.prod.yml up -d --build
 #   docker compose -f docker-compose.prod.yml exec web python manage.py migrate
+#
+# Sized for a 1 vCPU / 4 GB VPS with a 2 GB swap file. Memory limits add up to about
+# 3.2 GB, which leaves room for the OS, Docker and image builds.
+#
+# Uses config.settings.prod, gunicorn and requirements.txt only. The code and the built
+# Tailwind CSS are baked into the image (no source mount) and nothing runs the dev
+# server. gunicorn listens on 127.0.0.1:8000 only. Caddy runs on the host network,
+# terminates TLS on 80/443, serves /static/ and /media/ from the shared volumes and
+# proxies everything else to gunicorn.
 
+name: rentbook
+
+x-logging: &logging
+  driver: json-file
+  options:
+    max-size: "10m"
+    max-file: "3"
+
+# web builds the image; worker and beat run the same image.
 x-app: &app
-  build:
-    context: .
-    args:
-      REQUIREMENTS: requirements.txt
+  image: rentbook-app:latest
   env_file: .env
   environment:
     DJANGO_SETTINGS_MODULE: config.settings.prod
     DEBUG: "False"
   restart: unless-stopped
+  logging: *logging
+  volumes:
+    - static_data:/app/staticfiles
+    - media_data:/app/media
   depends_on:
     db:
       condition: service_healthy
@@ -25,23 +42,61 @@ x-app: &app
 services:
   web:
     <<: *app
+    build:
+      context: .
+      args:
+        REQUIREMENTS: requirements.txt
+    # gthread: 2 processes x 4 threads fits one vCPU and keeps memory low. Workers are
+    # recycled after about 1000 requests so a slow leak cannot grow without bound.
     command: >-
-      sh -c "python manage.py collectstatic --noinput &&
-      gunicorn config.wsgi:application --bind 0.0.0.0:8000 --workers 3 --timeout 30"
+      gunicorn config.wsgi:application
+      --bind 0.0.0.0:8000
+      --worker-class gthread --workers 2 --threads 4
+      --timeout 30 --graceful-timeout 30 --keep-alive 5
+      --max-requests 1000 --max-requests-jitter 100
+      --access-logfile - --error-logfile -
     ports:
       - "127.0.0.1:8000:8000"
+    deploy:
+      resources:
+        limits:
+          memory: 768M
 
   worker:
     <<: *app
-    command: celery -A config worker --loglevel=info
+    pull_policy: never
+    command: >-
+      celery -A config worker --loglevel=info
+      --concurrency 1 --max-tasks-per-child 100
+    deploy:
+      resources:
+        limits:
+          memory: 640M
 
   beat:
     <<: *app
+    pull_policy: never
     command: celery -A config beat --loglevel=info --schedule /tmp/celerybeat-schedule
+    deploy:
+      resources:
+        limits:
+          memory: 256M
 
   db:
     image: postgres:16
     restart: unless-stopped
+    logging: *logging
+    shm_size: 128m
+    # Tuned for a 1 GB container: about a quarter of it for shared buffers.
+    command: >-
+      postgres
+      -c shared_buffers=256MB
+      -c effective_cache_size=768MB
+      -c work_mem=4MB
+      -c maintenance_work_mem=64MB
+      -c max_connections=40
+      -c wal_buffers=8MB
+      -c random_page_cost=1.1
     environment:
       POSTGRES_DB: ${POSTGRES_DB:-rentbook}
       POSTGRES_USER: ${POSTGRES_USER:-rentbook}
@@ -53,15 +108,62 @@ services:
       interval: 5s
       timeout: 5s
       retries: 10
+    deploy:
+      resources:
+        limits:
+          memory: 1G
 
   redis:
     image: redis:7
     restart: unless-stopped
+    logging: *logging
+    # Redis is both the Celery broker and the page cache. volatile-lru evicts only keys
+    # with an expiry (cache entries), never the queued tasks.
+    command: >-
+      redis-server
+      --maxmemory 192mb
+      --maxmemory-policy volatile-lru
+      --appendonly yes
+    volumes:
+      - redis_data:/data
     healthcheck:
       test: ["CMD", "redis-cli", "ping"]
       interval: 5s
       timeout: 5s
       retries: 10
+    deploy:
+      resources:
+        limits:
+          memory: 256M
+
+  caddy:
+    image: caddy:2
+    restart: unless-stopped
+    logging: *logging
+    # Host networking: Caddy sees real client IPs, the host firewall (UFW) applies to
+    # it, and it reaches gunicorn on 127.0.0.1:8000.
+    network_mode: host
+    environment:
+      # A domain list ("example.com, www.example.com") for HTTPS, or ":80" for the
+      # temporary IP-only test mode over plain HTTP.
+      DOMAIN: ${DOMAIN:?Set DOMAIN in .env (your domain, or :80 for IP-only testing)}
+    volumes:
+      - ./Caddyfile:/etc/caddy/Caddyfile:ro
+      - static_data:/srv/static:ro
+      - media_data:/srv/media:ro
+      - caddy_data:/data
+      - caddy_config:/config
+    depends_on:
+      - web
+    deploy:
+      resources:
+        limits:
+          memory: 256M
 
 volumes:
   postgres_data:
+  redis_data:
+  static_data:
+  media_data:
+  caddy_data:
+  caddy_config:

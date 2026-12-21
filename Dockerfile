@@ -37,7 +37,9 @@ COPY . .
 RUN DJANGO_SETTINGS_MODULE=config.settings.dev python manage.py tailwind build \
     && rm -rf .django_tailwind_cli
 
-RUN useradd --create-home app && chown -R app:app /app
+# media and staticfiles are mount points for named volumes in production; creating them
+# here makes new volumes start out owned by the app user.
+RUN useradd --create-home app && mkdir -p /app/media /app/staticfiles && chown -R app:app /app
 USER app
 
 EXPOSE 8000
