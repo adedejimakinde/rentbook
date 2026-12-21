@@ -12,8 +12,10 @@ def business(request):
     """Expose business name, contact details, WhatsApp number and social links.
 
     The Instagram link is the owner's site setting; TikTok and Facebook come from settings.
+    hide_stock is the owner's switch that keeps stock wording off customer pages.
     """
-    instagram_url = site_settings.get().instagram_url
+    row = site_settings.get()
+    instagram_url = row.instagram_url
     phone_digits = re.sub(r"\D", "", settings.BUSINESS_PHONE)
     return {
         "business_name": settings.BUSINESS_NAME,
@@ -24,6 +26,7 @@ def business(request):
         "business_email": settings.BUSINESS_EMAIL,
         "whatsapp_number": settings.WHATSAPP_NUMBER,
         "instagram_url": instagram_url,
+        "hide_stock": row.hide_stock_from_customers,
         "site_url": settings.SITE_URL,
         "service_cities": SERVICE_CITIES,
         "social_links": [

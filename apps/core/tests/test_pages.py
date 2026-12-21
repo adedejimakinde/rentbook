@@ -52,7 +52,7 @@ def test_quick_check_without_htmx_renders_a_full_page(client, event_date):
         "/check/", {"date": f"{event_date:%Y-%m-%d}", "address": ADDRESS}
     ).content.decode()
 
-    assert "<html" in html and "Check availability" in html
+    assert "<html" in html and "Check prices for your date" in html
 
 
 def test_quick_check_requires_post(client):

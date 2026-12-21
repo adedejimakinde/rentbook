@@ -86,8 +86,7 @@ def _availability_context(request, item):
     event_date = get_event_date(request)
     status = None
     if selected is not None and event_date:
-        in_stock = listing.availability.available_quantities([selected], event_date)
-        status = listing.variant_status(selected, in_stock, quantity)
+        status = listing.selected_status(selected, event_date, quantity)
     return {
         "item": item,
         "variants": variants,

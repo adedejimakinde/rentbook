@@ -100,6 +100,7 @@ def test_floating_cart_bar_is_absent_with_an_empty_cart(client, items):
     assert "in your booking" not in html
 
 
+@pytest.mark.usefixtures("stock_limits")
 def test_cards_show_short_availability_on_phones_and_full_text_for_screen_readers(
     client, items, event_date
 ):

@@ -11,5 +11,5 @@
     </div>
   </div>
   {% include "core/_quick_check_zip.html" with needs_zip=result.needs_zip zip_hint=result.zip_hint %}
-  <button type="submit" class="btn btn-brand btn-lg btn-block"><span class="min-[400px]:hidden">Check my date</span><span class="hidden min-[400px]:inline">See what's free on your date</span></button>
+  <button type="submit" class="btn btn-brand btn-lg btn-block"><span class="min-[400px]:hidden">Check my date</span><span class="hidden min-[400px]:inline">{% if hide_stock %}Check prices for your date{% else %}See what's free on your date{% endif %}</span></button>
 </form>

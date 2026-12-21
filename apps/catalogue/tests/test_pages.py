@@ -99,6 +99,7 @@ def test_every_page_has_a_unique_title_and_description(client):
     assert len(descriptions) == len(urls)
 
 
+@pytest.mark.usefixtures("stock_limits")
 def test_home_has_headline_tagline_and_local_business_data(client):
     html = client.get("/").content.decode()
 
@@ -150,6 +151,7 @@ def test_htmx_requests_get_partials_not_full_pages(client):
     assert "HX-Request" in response["Vary"]
 
 
+@pytest.mark.usefixtures("stock_limits")
 def test_catalogue_shows_availability_for_the_chosen_date(client, event_date):
     open_item, open_variant = make_item(name="Open item", slug="open")
     low_item, low_variant = make_item(stock=5, name="Low item", slug="low")
@@ -165,6 +167,7 @@ def test_catalogue_shows_availability_for_the_chosen_date(client, event_date):
     assert f"{event_date:%A, %B} {event_date.day}" in html
 
 
+@pytest.mark.usefixtures("stock_limits")
 def test_date_is_remembered_in_the_session(client, event_date):
     make_item()
     client.get(f"/rentals/?date={event_date:%Y-%m-%d}")
@@ -193,6 +196,7 @@ def test_past_and_invalid_dates_show_an_error_and_no_availability(client):
     assert "month, day and year" in junk
 
 
+@pytest.mark.usefixtures("stock_limits")
 def test_unconfirmed_stock_says_call_to_confirm_not_unavailable(client, event_date):
     item, _ = make_item(stock=0, confirmed=False, name="Waterslide", slug="waterslide")
 
@@ -204,6 +208,7 @@ def test_unconfirmed_stock_says_call_to_confirm_not_unavailable(client, event_da
         assert "Unavailable" not in html
 
 
+@pytest.mark.usefixtures("stock_limits")
 def test_confirmed_zero_stock_still_says_unavailable(client, event_date):
     item, _ = make_item(stock=0, confirmed=True)
 
@@ -231,6 +236,7 @@ def test_priced_item_shows_the_price_and_variants_show_from(client):
     assert "Call for price" not in html
 
 
+@pytest.mark.usefixtures("stock_limits")
 def test_item_detail_availability_partial_responds_to_variant_and_quantity(client, event_date):
     item, black = make_item(stock=4, name="Garden chair", slug="garden-chair")
     white = ItemVariantFactory(item=item, name="White", stock_quantity=1)

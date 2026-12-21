@@ -118,11 +118,21 @@ def catalogue_page(category, page_number, sort=POPULAR):
     return Paginator(items, PAGE_SIZE).get_page(page_number)
 
 
-def variant_status(variant, in_stock, wanted=1):
-    """Status of one variant, given {variant_id: bookable units} from the availability engine."""
+NOT_ON_DATE = Status(UNAVAILABLE, "Not available on this date")
+
+
+def variant_status(variant, in_stock, wanted=1, hidden=False):
+    """Status of one variant, given {variant_id: bookable units} from the availability engine.
+
+    While stock is hidden from customers (hidden=True) the only status ever
+    given is NOT_ON_DATE, for an item that cannot be sourced and is short;
+    otherwise None, so nothing about stock is shown.
+    """
+    units = in_stock.get(variant.pk, 0)
+    if hidden:
+        return NOT_ON_DATE if units < wanted else None
     if not variant.stock_confirmed:
         return CALL_TO_CONFIRM
-    units = in_stock.get(variant.pk, 0)
     if units < wanted:
         if units == 0:
             return Status(UNAVAILABLE, "Unavailable for this date")
@@ -132,13 +142,26 @@ def variant_status(variant, in_stock, wanted=1):
     return Status(AVAILABLE, "Available for this date", units)
 
 
+def selected_status(variant, event_date, wanted=1):
+    """Status of the variant picked on an item page (its item must be loaded), or None."""
+    hidden = availability.sourcing_enabled()
+    if hidden and availability.can_source(variant, True):
+        return None
+    in_stock = availability.available_quantities([variant], event_date)
+    return variant_status(variant, in_stock, wanted, hidden)
+
+
 def item_statuses(items, event_date):
     """Return {item_id: Status} for a page of items on one event date.
 
     Runs the availability engine once for every variant on the page. An item counts
     as available when any confirmed variant has stock; if none does but a variant's
-    stock is unconfirmed, the visitor is told to call.
+    stock is unconfirmed, the visitor is told to call. While stock is hidden from
+    customers, only items that cannot be sourced and have no option free on the
+    date get a status (NOT_ON_DATE); every other item gets none.
     """
+    if availability.sourcing_enabled():
+        return _hidden_statuses(items, event_date)
     variants = [variant for item in items for variant in item.variants.all()]
     in_stock = availability.available_quantities(variants, event_date) if variants else {}
     statuses = {}
@@ -152,6 +175,19 @@ def item_statuses(items, event_date):
         else:
             statuses[item.pk] = Status(UNAVAILABLE, "Unavailable for this date")
     return statuses
+
+
+def _hidden_statuses(items, event_date):
+    limited = [item for item in items if not item.can_source_from_vendors]
+    variants = [variant for item in limited for variant in item.variants.all()]
+    if not variants:
+        return {}
+    in_stock = availability.available_quantities(variants, event_date)
+    return {
+        item.pk: NOT_ON_DATE
+        for item in limited
+        if item.variants.all() and all(in_stock[v.pk] < 1 for v in item.variants.all())
+    }
 
 
 def line_total(variant, quantity):
