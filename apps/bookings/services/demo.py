@@ -1,4 +1,7 @@
-"""Demo data for showing the site in development. Never called outside seed_demo.
+"""Demo data for showing the site in development.
+
+Only seed_demo calls this module, except for seed_photos and seed_site_settings: they load the
+real photos and contact links, and docs/DEPLOY.md runs them on a new production server.
 
 Prices, stock, zones and packages are set to fixed values on every run. Demo bookings are
 keyed by their ``@demo.example`` email, so a second run adds nothing and leaves them alone.
