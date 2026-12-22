@@ -292,7 +292,24 @@ worker    Up 5 seconds
 
 Open `http://YOUR_SERVER_IP` in your browser: the home page should load.
 
-Create your staff login:
+### Load the catalogue
+
+Add the categories and items, then their photos, the founder's name and the Instagram link:
+
+```bash
+dc exec web python manage.py seed_catalogue
+```
+
+```bash
+dc exec web python manage.py shell -c "from apps.bookings.services.demo import seed_photos, seed_site_settings; seed_site_settings(); print(seed_photos(), 'photos')"
+```
+
+**You should see** how many categories, items and variants were created, then the number of
+photos imported. The photos take a minute or two. Items start with no price ("Call for price")
+and no stock: set both in the staff area. Both commands are safe to run again; they add only
+what is missing.
+
+### Create your staff login
 
 ```bash
 dc exec web python manage.py createsuperuser
