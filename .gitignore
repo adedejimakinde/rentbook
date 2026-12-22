@@ -1,6 +1,7 @@
 # Secrets and local config
 .env
-.claude/
+.claude/*
+!.claude/CLAUDE.md
 
 # Python
 __pycache__/

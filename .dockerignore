@@ -1,6 +1,7 @@
 # Kept out of the image: secrets, history, local caches and build output.
 .env
 .git
+.claude
 .venv
 venv
 **/__pycache__
