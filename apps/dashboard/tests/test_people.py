@@ -1,16 +1,19 @@
 """Adding and changing people: the staff flag, usernames and sign-in."""
 
 import importlib
+import re
 
 import pytest
 from django.apps import apps
 from django.contrib.auth import get_user_model
 from django.contrib.auth.models import Group
 from django.contrib.messages import get_messages
+from django.core.exceptions import PermissionDenied
 from django.test import Client
 from django.urls import reverse
 
 from apps.dashboard import roles
+from apps.dashboard.views.common import no_access
 
 from .conftest import staff
 
@@ -27,11 +30,12 @@ def change_url(user):
     return reverse("admin:auth_user_change", args=[user.pk])
 
 
-def add_person(client, username):
+def add_person(client, username, groups=()):
     response = client.post(
         reverse("admin:auth_user_add"),
         {
             "username": username,
+            "groups": [group(name).pk for name in groups],
             "usable_password": "true",
             "password1": PASSWORD,
             "password2": PASSWORD,
@@ -252,3 +256,74 @@ def test_migration_turns_on_the_flag_for_existing_group_members():
     for unchanged in (outsider, root):
         unchanged.refresh_from_db()
         assert not unchanged.is_staff
+
+
+def test_an_owner_created_in_people_can_open_the_main_screens(owner_client):
+    add_person(owner_client, "Joy", ["Owner"])
+    joy = User.objects.get(username="joy")
+    assert [g.name for g in joy.groups.all()] == ["Owner"]
+    assert joy.is_staff and not joy.is_superuser
+
+    client = Client()
+    signed_in = client.post(
+        reverse("admin:login"),
+        {"username": "joy", "password": PASSWORD, "next": reverse("admin:index")},
+    )
+    assert signed_in.status_code == 302
+    for name in ("admin:index", "dashboard:bookings", "dashboard:items", "dashboard:more"):
+        assert client.get(reverse(name)).status_code == 200, name
+
+
+@pytest.mark.parametrize("page", ["add", "change"])
+def test_groups_are_tick_boxes_on_both_person_forms(owner_client, crew, page):
+    url = reverse("admin:auth_user_add") if page == "add" else change_url(crew)
+    html = owner_client.get(url).content.decode()
+    boxes = re.findall(r'<input[^>]*name="groups"[^>]*>', html)
+    assert len(boxes) == Group.objects.count()
+    assert all('type="checkbox"' in box for box in boxes)
+    assert sum(bool(re.search(r"\schecked\b(?!:)", box)) for box in boxes) == (
+        0 if page == "add" else 1
+    )
+
+
+@pytest.mark.parametrize(
+    "name",
+    ["admin:index", "dashboard:bookings", "dashboard:items", "dashboard:people"]
+    + ["admin:auth_user_changelist", "admin:payments_payment_changelist"],
+)
+def test_staff_without_a_role_get_a_friendly_page(name):
+    client = Client()
+    client.force_login(staff("joy"))
+    response = client.get(reverse(name))
+    html = response.content.decode()
+    assert response.status_code == 403
+    assert "You don&#x27;t have access to this page" in html
+    assert "Your account has no role yet" in html
+    assert reverse("dashboard:more") in html
+    assert client.get(reverse("dashboard:more")).status_code == 200
+
+
+def test_crew_are_pointed_back_to_their_schedule(crew):
+    client = Client()
+    client.force_login(crew)
+    response = client.get(reverse("dashboard:items"))
+    html = response.content.decode()
+    assert response.status_code == 403
+    assert "This page isn't part of your role" in html
+    assert f'href="{reverse("dashboard:crew")}" class="btn' in html
+
+
+def test_a_refused_partial_stays_small(crew):
+    client = Client()
+    client.force_login(crew)
+    response = client.get(reverse("dashboard:items"), headers={"HX-Request": "true"})
+    assert response.status_code == 403
+    assert response.content.decode() == "You don't have access to this page."
+
+
+def test_the_staff_page_is_not_used_outside_the_staff_area(rf, crew):
+    request = rf.get("/")
+    request.user = crew
+    response = no_access(request, PermissionDenied())
+    assert response.status_code == 403
+    assert "role" not in response.content.decode()

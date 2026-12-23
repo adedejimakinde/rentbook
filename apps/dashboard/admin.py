@@ -2,17 +2,19 @@
 
 from django.contrib import admin, messages
 from django.contrib.auth.admin import UserAdmin
-from django.contrib.auth.forms import AdminUserCreationForm, UserChangeForm
 from django.contrib.auth.models import User
 from django.core.exceptions import ValidationError
+from unfold.admin import ModelAdmin
+from unfold.forms import AdminPasswordChangeForm, UserChangeForm, UserCreationForm
+from unfold.widgets import UnfoldAdminCheckboxSelectMultipleWidget
 
 from apps.dashboard import roles
 from apps.dashboard.services import staff_access
 
-GROUP_NAMES = f"{', '.join(roles.STAFF_GROUPS[:-1])} or {roles.STAFF_GROUPS[-1]}"
+GROUP_NAMES = roles.STAFF_GROUP_NAMES
 
 
-class PersonCreationForm(AdminUserCreationForm):
+class PersonCreationForm(UserCreationForm):
     def clean_username(self):
         username = super().clean_username()
         return staff_access.normalise_username(username) if username else username
@@ -39,9 +41,28 @@ admin.site.unregister(User)
 
 
 @admin.register(User)
-class PersonAdmin(UserAdmin):
+class PersonAdmin(UserAdmin, ModelAdmin):
+    """Groups are plain tick boxes, on the add form too, so a person gets a role in one step."""
+
     form = PersonChangeForm
     add_form = PersonCreationForm
+    change_password_form = AdminPasswordChangeForm
+    add_fieldsets = (
+        (
+            None,
+            {
+                "classes": ("wide",),
+                "fields": ("username", "groups", "usable_password", "password1", "password2"),
+            },
+        ),
+    )
+    filter_horizontal = ("user_permissions",)
+
+    def formfield_for_manytomany(self, db_field, request, **kwargs):
+        if db_field.name == "groups":
+            kwargs["widget"] = UnfoldAdminCheckboxSelectMultipleWidget()
+            kwargs["help_text"] = f"Tick {GROUP_NAMES}. Without one of these they can't sign in."
+        return super().formfield_for_manytomany(db_field, request, **kwargs)
 
     def save_related(self, request, form, formsets, change):
         """Group changes set the staff flag by signal; this covers saves that change no group."""

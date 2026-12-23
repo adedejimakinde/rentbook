@@ -186,7 +186,7 @@ desktop sidebar.
 Three groups are created by a data migration (`apps/dashboard/migrations/0001_staff_groups.py`;
 the lists are in `apps/dashboard/roles.py`). Give a person the group in More > People and they can
 sign in; **Staff status** follows the groups by itself, and goes off when they leave the last one.
-Superusers are not affected. Usernames are saved in lowercase and capitals do not matter at
+Superusers are not affected. A page outside someone's role says so and links back. Usernames are saved in lowercase and capitals do not matter at
 sign-in.
 
 | | Owner | Office | Crew |

@@ -10,6 +10,7 @@ OWNER = "Owner"
 OFFICE = "Office"
 CREW = "Crew"
 STAFF_GROUPS = (OWNER, OFFICE, CREW)
+STAFF_GROUP_NAMES = f"{OWNER}, {OFFICE} or {CREW}"
 
 BOOKING_MODELS_EDIT = ("booking", "bookingitem", "bookingpackage")
 VIEW_ONLY = {

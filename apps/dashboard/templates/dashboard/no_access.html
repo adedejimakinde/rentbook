@@ -1,0 +1,10 @@
+{% extends "dashboard/_sub_page.html" %}
+{% load core_tags %}
+{% block content %}<div class="app-card app-empty">
+  <span class="app-empty-icon app-empty-icon-muted" aria-hidden="true">{% icon "lock" 24 stroke=1.8 %}</span>
+  {% if no_role %}<p class="app-empty-title">Your account has no role yet</p>
+  <p class="app-empty-text">Ask the owner to add {{ request.user.get_username }} to {{ group_names }} in More › People.</p>
+  {% else %}<p class="app-empty-title">This page isn't part of your role</p>
+  <p class="app-empty-text">If you need it, ask the owner to change your role.</p>{% endif %}
+  <a href="{{ back_url }}" class="btn btn-brand btn-sm mt-2">{{ back_text }}</a>
+</div>{% endblock %}
