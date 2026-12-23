@@ -16,4 +16,6 @@ class DashboardConfig(AppConfig):
     name = "apps.dashboard"
 
     def ready(self):
+        from apps.dashboard import signals  # noqa: F401
+
         post_migrate.connect(sync_owner_group, dispatch_uid="dashboard.sync_owner_group")
