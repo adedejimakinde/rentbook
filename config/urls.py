@@ -9,6 +9,8 @@ from django.urls import include, path
 from apps.catalogue.sitemaps import CategorySitemap, ItemSitemap, PackageSitemap
 from apps.core.sitemaps import StaticPagesSitemap
 
+handler403 = "apps.dashboard.views.common.no_access"
+
 SITEMAPS = {
     "pages": StaticPagesSitemap,
     "categories": CategorySitemap,

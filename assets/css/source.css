@@ -2117,8 +2117,14 @@
 
   /* Room under Unfold's pages for the phone tab bar. */
   @media (max-width: 1023px) {
-    body:has(.tabbar) #content {
-      padding-bottom: 88px;
+    body:has(.tabbar) #content,
+    body:has(.tabbar) #submit-row {
+      padding-bottom: calc(88px + env(safe-area-inset-bottom));
+    }
+
+    /* The save buttons follow the content, so only they need the room. */
+    body:has(.tabbar):has(#submit-row) #content {
+      padding-bottom: 0;
     }
   }
 }

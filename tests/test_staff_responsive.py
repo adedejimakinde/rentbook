@@ -12,6 +12,7 @@ import os
 import re
 
 import pytest
+from django.contrib.auth import get_user_model
 from django.urls import reverse
 
 from apps.bookings.models import Booking
@@ -163,3 +164,40 @@ def test_staff_text_is_at_least_12px_and_meets_aa_contrast(browser, staff_pages,
         context.close()
     assert small == {}, f"Text under 12px at {width}px: {small}"
     assert low == {}, f"Text under WCAG AA contrast at {width}px (text, ratio, needed): {low}"
+
+
+@pytest.mark.parametrize("width", (320, 390, 1280))
+def test_a_person_can_be_given_a_role_and_saved_by_hand(browser, staff_pages, width):
+    """Tick a group and tap Save, as the owner does; the tab bar must not cover the button."""
+    base, owner_session, _, _ = staff_pages
+    context, page = open_page(browser, base, owner_session, width)
+    page.goto(base + reverse("admin:auth_user_add"), wait_until="load")
+    page.fill("[name=username]", "Joy")
+    page.get_by_label("Crew", exact=True).check()
+    page.fill("[name=password1]", "sunny-tent-4821")
+    page.fill("[name=password2]", "sunny-tent-4821")
+    page.click("[name=_save]", timeout=5000)
+    page.wait_for_url("**/change/")
+    joy = get_user_model().objects.get(username="joy")
+    assert [group.name for group in joy.groups.all()] == ["Crew"]
+    assert joy.is_staff
+    assert page.get_by_label("Crew", exact=True).is_checked()
+
+    page.get_by_label("Crew", exact=True).uncheck()
+    page.click("[name=_save]", timeout=5000)
+    page.wait_for_url("**/user/")
+    assert not joy.groups.exists()
+    context.close()
+
+
+@pytest.mark.parametrize("width", (320, 390, 1280))
+def test_the_no_access_page_fits_and_reads_well(browser, staff_pages, width):
+    base, _, crew_session, _ = staff_pages
+    context, page = open_page(browser, base, crew_session, width)
+    page.goto(base + reverse("dashboard:items"), wait_until="load")
+    assert page.get_by_role("heading", name="You don't have access to this page").is_visible()
+    assert page.evaluate("document.documentElement.scrollWidth") <= width
+    if width < 768:
+        assert page.evaluate(SMALL_TARGETS_SCRIPT) == []
+    assert audit_text(page) == ([], [])
+    context.close()
