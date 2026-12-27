@@ -22,8 +22,8 @@
       <h1 id="hero-title" class="t-display rise rise-1" x-text="t.title">{{ first.title }}</h1>
       <p class="rise rise-2 max-w-[46ch] text-ink-muted md:text-body-lg" x-text="t.text">{{ first.text }}</p>
       <div class="rise rise-3 mt-1 flex flex-wrap items-center gap-x-2 gap-y-2 sm:gap-x-3">
-        <a href="{{ first.url|default:'/rentals/' }}" :href="t.url" class="btn btn-primary btn-lg" x-text="t.cta">{{ first.cta }}</a>
-        <a href="#how" class="btn btn-ghost btn-lg">How it works{% icon "chevron-right" 16 stroke=2.5 %}</a>
+        <a href="{{ first.url|default:'/rentals/' }}" :href="t.url" class="btn btn-primary btn-lg max-sm:px-4" x-text="t.cta">{{ first.cta }}</a>
+        <a href="#how" class="btn btn-ghost btn-lg max-sm:px-0.5">How it works{% icon "chevron-right" 16 stroke=2.5 %}</a>
       </div>
     </div>
 

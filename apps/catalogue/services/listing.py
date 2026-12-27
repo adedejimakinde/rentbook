@@ -7,6 +7,7 @@ from django.conf import settings
 from django.core.paginator import Paginator
 from django.db.models import Case, Count, DecimalField, F, Min, Prefetch, Q, When
 from django.db.models.functions import Coalesce
+from django.urls import reverse
 
 from apps.bookings.services import availability
 from apps.catalogue.models import Category, Item, ItemImage
@@ -60,6 +61,28 @@ def categories_with_items():
         .filter(item_count__gt=0)
         .order_by("sort_order", "name")
     )
+
+
+# Old category address -> the category that replaced it (None: the full catalogue).
+RETIRED_CATEGORIES = {
+    "inflatables": "bounce-houses-inflatables",
+    "games-attractions": "bounce-houses-inflatables",
+    "kids": None,
+    "seating": "chairs-tables",
+    "tables": "chairs-tables",
+    "backdrops-decor": "decorations-backdrops",
+    "concessions": "add-ons",
+}
+
+
+def retired_category_url(slug):
+    """Where an old category address now leads, or None if it is not a retired one."""
+    if slug not in RETIRED_CATEGORIES:
+        return None
+    replacement = RETIRED_CATEGORIES[slug]
+    if replacement is None:
+        return reverse("catalogue:list")
+    return reverse("catalogue:category", args=[replacement])
 
 
 POPULAR = "popular"
@@ -204,11 +227,15 @@ def featured_items(limit=8):
     return list(active_items().filter(is_featured=True).order_by("name")[:limit])
 
 
-def related_items(item, limit=4):
-    """Other active items from the same category."""
-    return list(
-        active_items().filter(category=item.category).exclude(pk=item.pk).order_by("name")[:limit]
-    )
+ADD_ONS_SLUG = "add-ons"
+
+
+def related_items(item, limit=4, from_category=2):
+    """Items for "Goes well with": a few from the same category, then filled with add-ons."""
+    others = active_items().exclude(pk=item.pk).order_by("name")
+    related = list(others.filter(category=item.category)[:from_category])
+    add_ons = others.filter(category__slug=ADD_ONS_SLUG).exclude(pk__in=[i.pk for i in related])
+    return related + list(add_ons[: limit - len(related)])
 
 
 DEFAULT_VARIANT_NAME = "Default"

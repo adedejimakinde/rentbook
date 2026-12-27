@@ -29,7 +29,7 @@
   </div>
 </section>
 <nav aria-label="Categories" class="border-b border-border bg-surface pb-3">
-  <ul class="shelf gap-2 py-1">
+  <ul class="shelf snap-none gap-2 py-1">
     <li>{% with all_url="/rentals/"|add:sort_suffix %}{% if category %}{% include "components/_chip.html" with href=all_url label="All" hx="#catalogue-results" %}{% else %}{% include "components/_chip.html" with href=all_url label="All" active=True hx="#catalogue-results" %}{% endif %}{% endwith %}</li>
     {% for chip in categories %}
     <li>{% with chip_url=chip.get_absolute_url|add:sort_suffix %}{% if category.pk == chip.pk %}{% include "components/_chip.html" with href=chip_url label=chip.name active=True hx="#catalogue-results" %}{% else %}{% include "components/_chip.html" with href=chip_url label=chip.name hx="#catalogue-results" %}{% endif %}{% endwith %}</li>

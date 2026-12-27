@@ -52,14 +52,13 @@ def test_hero_tabs_read_birthdays_weddings_church_school_celebrations(client):
     html = client.get("/").content.decode()
     tabs = re.findall(r'role="tab"[^>]*>([^<]+)</button>', html)
     assert tabs == ["Birthdays", "Weddings", "Church &amp; school", "Celebrations"]
-    assert ">Concessions</button>" not in html
 
 
-def test_the_concessions_category_keeps_its_name(client):
-    concessions = CategoryFactory(name="Concessions", slug="concessions")
-    ItemVariantFactory(item=ItemFactory(category=concessions))
+def test_the_add_ons_category_keeps_its_name(client):
+    add_ons = CategoryFactory(name="Add-ons", slug="add-ons")
+    ItemVariantFactory(item=ItemFactory(category=add_ons))
     html = client.get("/").content.decode()
-    assert "Concessions" in html  # the category tile
+    assert ">Add-ons</span></a>" in html  # the category tile
 
 
 def test_without_photos_every_tab_shows_the_purple_placeholder_and_nothing_is_preloaded(client):

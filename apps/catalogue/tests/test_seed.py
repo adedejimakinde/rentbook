@@ -24,14 +24,14 @@ def counts():
 def test_seed_creates_the_twenty_items_from_items_md():
     seed()
 
-    assert counts() == (8, 20, 35)
+    assert counts() == (5, 20, 35)
     names = set(Item.objects.values_list("name", flat=True))
     assert {"Chiavari Chair", "Inflatable Golf Simulator", "Double Slushie Machine"} <= names
     assert Item.objects.get(slug="frame-tent").category.name == "Tents"
     assert Item.objects.get(slug="all-star-sports-challenge").category.name == (
-        "Games & attractions"
+        "Bounce Houses & Inflatables"
     )
-    assert Category.objects.get(name="Concessions").slug == "concessions"
+    assert Category.objects.get(name="Chairs & Tables").slug == "chairs-tables"
     chair = Item.objects.get(slug="chiavari-chair")
     assert chair.description.startswith("Classic Chiavari chairs")
     assert chair.short_description == chair.description
@@ -62,14 +62,11 @@ def test_seed_variants():
 def test_categories_follow_the_order_in_items_md():
     seed()
     assert list(Category.objects.values_list("name", flat=True)) == [
-        "Inflatables",
-        "Games & attractions",
-        "Kids",
-        "Seating",
-        "Tables",
+        "Bounce Houses & Inflatables",
+        "Chairs & Tables",
         "Tents",
-        "Backdrops & decor",
-        "Concessions",
+        "Decorations & Backdrops",
+        "Add-ons",
     ]
 
 

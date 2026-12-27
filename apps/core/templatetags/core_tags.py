@@ -17,7 +17,7 @@ def local_business_jsonld():
         "@context": "https://schema.org",
         "@type": "LocalBusiness",
         "name": settings.BUSINESS_NAME,
-        "description": f"{settings.BUSINESS_TAGLINE}. Chairs, tables, linen, bounce houses, "
+        "description": f"{settings.BUSINESS_TAGLINE}. Chairs, tables, bounce houses, "
         "backdrops, a golf simulator and concession machines, delivered and set up.",
         "url": settings.SITE_URL,
         "telephone": settings.BUSINESS_PHONE,

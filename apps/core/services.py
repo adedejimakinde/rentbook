@@ -214,8 +214,8 @@ EVENT_TABS = [
         "title": "Big party. Zero hauling.",
         "text": "Bounce houses, water slides and soft play delivered, set up and picked up "
         "across DFW.",
-        "cta": "Shop inflatables",
-        "category": "inflatables",
+        "cta": "Shop bounce houses",
+        "category": "bounce-houses-inflatables",
         "slot": "hero_birthdays",
     },
     {
@@ -225,8 +225,8 @@ EVENT_TABS = [
         "title": "Seat every guest beautifully.",
         "text": "Chiavari chairs, banquet tables, tents and floral backdrops, set up before "
         "you arrive.",
-        "cta": "Shop seating",
-        "category": "seating",
+        "cta": "Shop chairs & tables",
+        "category": "chairs-tables",
         "slot": "hero_weddings",
     },
     {
@@ -235,8 +235,8 @@ EVENT_TABS = [
         "eyebrow": "Church and school events",
         "title": "Fun days made easy.",
         "text": "Inflatables, games, tents, tables and chairs for fairs, field days and picnics.",
-        "cta": "Shop tables",
-        "category": "tables",
+        "cta": "Shop chairs & tables",
+        "category": "chairs-tables",
         "slot": "hero_church_school",
     },
     {
@@ -244,9 +244,9 @@ EVENT_TABS = [
         "label": "Celebrations",
         "eyebrow": "Graduations, showers and more",
         "title": "Make it a celebration.",
-        "text": "A 360 photo booth, floral backdrops and treat machines, delivered ready to go.",
-        "cta": "Shop backdrops and decor",
-        "category": "backdrops-decor",
+        "text": "A 360 photo booth, cotton candy and slushies, delivered ready to go.",
+        "cta": "Shop add-ons",
+        "category": "add-ons",
         "slot": "hero_celebrations",
     },
 ]

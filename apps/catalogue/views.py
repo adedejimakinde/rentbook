@@ -2,7 +2,7 @@
 
 from django.core.paginator import Paginator
 from django.http import Http404
-from django.shortcuts import get_object_or_404, render
+from django.shortcuts import get_object_or_404, redirect, render
 from django.views.decorators.http import require_GET
 from django.views.decorators.vary import vary_on_headers
 
@@ -24,7 +24,7 @@ def _rental_seo(category):
     if category is None:
         return (
             "Party rental catalogue",
-            "Browse bounce houses, chairs, tables, linen, backdrops, concession machines and "
+            "Browse bounce houses, chairs, tables, backdrops, concession machines and "
             "a golf simulator for events across DFW. Pick a date to see what is free.",
         )
     return (
@@ -34,15 +34,28 @@ def _rental_seo(category):
     )
 
 
+def _retired_category(request, slug):
+    """Send an old category address to its replacement, keeping the query string, or 404.
+
+    Temporary on purpose: browsers remember a permanent redirect, which would keep hiding
+    a category that comes back later.
+    """
+    url = listing.retired_category_url(slug)
+    if url is None:
+        raise Http404
+    query = request.META.get("QUERY_STRING")
+    return redirect(f"{url}?{query}" if query else url)
+
+
 @require_GET
 @vary_on_headers("HX-Request")
 def catalogue(request, category_slug=None):
     """List rentals, optionally for one category, with availability for the chosen date."""
-    category = (
-        get_object_or_404(listing.categories_with_items(), slug=category_slug)
-        if category_slug
-        else None
-    )
+    category = None
+    if category_slug:
+        category = listing.categories_with_items().filter(slug=category_slug).first()
+        if category is None:
+            return _retired_category(request, category_slug)
     date_error = set_event_date(request, request.GET["date"]) if "date" in request.GET else ""
     event_date = get_event_date(request)
     sort = listing.clean_sort(request.GET.get("sort"))
