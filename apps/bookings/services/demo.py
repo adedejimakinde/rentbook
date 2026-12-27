@@ -518,14 +518,11 @@ def _site_image(row, slot, path, alt_text):
 
 # Category slug -> imported item photo shown on its tile.
 CATEGORY_PHOTOS = {
-    "inflatables": "royal-blue-castle-bounce-house-1.jpg",
-    "games-attractions": "mechanical-bull-1.jpg",
-    "kids": "toddler-soft-play-pink-1.jpg",
-    "tables": "round-table-1.jpg",
-    "seating": "chiavari-chair-gold-1.jpg",
-    "concessions": "cotton-candy-machine-1.jpg",
+    "bounce-houses-inflatables": "royal-blue-castle-bounce-house-1.jpg",
+    "chairs-tables": "chiavari-chair-gold-1.jpg",
     "tents": "frame-tent-1.jpg",
-    "backdrops-decor": "royal-romance-heart-backdrop-1.jpg",
+    "decorations-backdrops": "royal-romance-heart-backdrop-1.jpg",
+    "add-ons": "cotton-candy-machine-1.jpg",
 }
 
 

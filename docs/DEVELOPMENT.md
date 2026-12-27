@@ -24,9 +24,10 @@ the demo and the staff roles are in the [README](../README.md), servers are in
 ## Project brief
 
 A booking, payment and invoicing platform for Atglace Event Rental LLC, an event rentals
-business in the Dallas-Fort Worth area. It rents inflatables, games and attractions, kids'
-items, chairs, tables, tents, backdrops, photo booths and concession machines for parties,
-weddings, corporate, school and church events.
+business in the Dallas-Fort Worth area, for parties, weddings, corporate, school and church
+events. The catalogue has five categories, in this order: Bounce Houses & Inflatables, Chairs &
+Tables, Tents, Decorations & Backdrops, and Add-ons (the photo booth and treat machines, which
+also fill the "Goes well with" shelf on item pages).
 
 Customers browse the catalogue, pick an event date, location and items, get an instant quote
 (with delivery and setup fees by zone, and sales tax), pay a deposit or the full amount, and

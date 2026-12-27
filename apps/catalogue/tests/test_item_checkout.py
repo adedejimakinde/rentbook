@@ -18,11 +18,12 @@ PARTIAL_BUDGET = 15 * 1024
 def shelf():
     """A chair with two colours, plus related items: one plain, one with options, one unpriced."""
     seating = CategoryFactory(name="Seating", slug="seating")
+    add_ons = CategoryFactory(name="Add-ons", slug="add-ons")
     chair = ItemFactory(category=seating, name="Chiavari", slug="chiavari", base_price=6)
     gold = ItemVariantFactory(item=chair, name="Gold", stock_quantity=50)
     ItemVariantFactory(item=chair, name="Silver", stock_quantity=50)
     plain = ItemVariantFactory(
-        item=ItemFactory(category=seating, name="Utility", slug="utility", base_price=3)
+        item=ItemFactory(category=add_ons, name="Utility", slug="utility", base_price=3)
     )
     resin = ItemFactory(category=seating, name="Resin", slug="resin", base_price=4)
     resin_white = ItemVariantFactory(item=resin, name="White")

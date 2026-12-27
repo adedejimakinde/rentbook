@@ -8,15 +8,13 @@ from apps.catalogue.services.content import load_items
 
 # Shown on category pages. Categories not listed here get no description.
 CATEGORY_DESCRIPTIONS = {
-    "Inflatables": "Bounce houses, water slides and obstacle courses, delivered, staked down "
-    "and set up by our crew.",
-    "Games & attractions": "Interactive games and rides that get every guest playing.",
-    "Kids": "Soft play, kid-sized chairs and tables for the littlest guests.",
-    "Seating": "Chairs in the colours and styles that suit your event.",
-    "Tables": "Banquet tables for guest seating, buffets and gifts.",
+    "Bounce Houses & Inflatables": "Bounce houses, water slides, soft play and games, "
+    "delivered and set up by our crew.",
+    "Chairs & Tables": "Chairs and tables for every guest, with kid-sized sets for the "
+    "little ones.",
     "Tents": "Cover and shade for weddings, graduations and outdoor parties.",
-    "Backdrops & decor": "Backdrops and photo booths that make the photos.",
-    "Concessions": "Treat machines your guests will line up for.",
+    "Decorations & Backdrops": "Floral backdrops that make the photos.",
+    "Add-ons": "A 360 photo booth and treat machines to finish the party.",
 }
 
 # Shown in the home page's "Guest favourites" shelf. Set only when the item is created.

@@ -16,6 +16,7 @@ from django.core.files import File
 from django.test import Client
 from django.urls import reverse
 from django.utils import timezone
+from django.utils.text import slugify
 
 from apps.bookings.models import Booking, BookingRequest, SourcingNeed
 from apps.bookings.services import links, sourcing
@@ -77,7 +78,15 @@ def site(live_server, settings, tmp_path):
     settings.STRIPE_SECRET_KEY = "sk_test_responsive"  # noqa: S105
     settings.ZELLE_RECIPIENT = "pay@example.com"
     settings.ZELLE_NAME = "Atglace Events"
-    category = CategoryFactory(name="Bounce houses and inflatables", slug="inflatables")
+    category = CategoryFactory(
+        name="Bounce Houses & Inflatables", slug="bounce-houses-inflatables", sort_order=1
+    )
+    # The other real categories, so their names are measured in the chips and home tiles.
+    for order, name in enumerate(
+        ("Chairs & Tables", "Tents", "Decorations & Backdrops", "Add-ons"), start=2
+    ):
+        other = CategoryFactory(name=name, slug=slugify(name), sort_order=order)
+        ItemVariantFactory(item=ItemFactory(category=other, name=f"{name} rental"))
     items = []
     for number in range(6):
         item = ItemFactory(

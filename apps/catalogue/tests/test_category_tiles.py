@@ -28,21 +28,21 @@ def test_every_seeded_category_has_a_tile_photo_that_exists():
 def test_seed_sets_category_photos_through_the_pipeline_with_the_right_fit():
     seed_catalogue()
 
-    assert demo.seed_category_photos() == 8
+    assert demo.seed_category_photos() == 5
 
-    seating = Category.objects.get(slug="seating")
-    bull = Category.objects.get(slug="games-attractions")
-    assert seating.image.name.startswith("categories/chiavari-chair-gold")
-    assert seating.renditions_ready
-    assert {r["format"] for r in seating.renditions} == {"avif", "webp", "jpeg"}
-    assert seating.image_fit == "contain"
-    assert bull.image_fit == "cover"
+    chairs = Category.objects.get(slug="chairs-tables")
+    bounce = Category.objects.get(slug="bounce-houses-inflatables")
+    assert chairs.image.name.startswith("categories/chiavari-chair-gold")
+    assert chairs.renditions_ready
+    assert {r["format"] for r in chairs.renditions} == {"avif", "webp", "jpeg"}
+    assert chairs.image_fit == "contain"
+    assert bounce.image_fit == "cover"
     assert demo.seed_category_photos() == 0
 
 
 def test_seed_never_replaces_an_owner_upload(upload):
     seed_catalogue()
-    tables = Category.objects.get(slug="tables")
+    tables = Category.objects.get(slug="chairs-tables")
     tables.image = upload("owner-tables.jpg")
     tables.save()
 

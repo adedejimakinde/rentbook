@@ -83,7 +83,7 @@ def home(request):
         request,
         "core/home.html",
         "Party rentals across DFW",
-        "Bounce houses, chairs, tables, linen, backdrops, concession machines and a golf "
+        "Bounce houses, chairs, tables, backdrops, concession machines and a golf "
         "simulator, delivered and set up across the Dallas-Fort Worth area.",
         categories=categories,
         event_tabs=services.event_tabs(categories),
