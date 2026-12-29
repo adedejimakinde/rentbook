@@ -1,5 +1,11 @@
-"""Shared helpers for payment tests: bookings with money on them and signed webhooks."""
+"""Shared helpers for payment tests: bookings with money on them and signed webhooks.
 
+The fakes keep what Stripe holds as plain dicts, which tests may change, and
+answer every call with real Stripe objects, as the library does. Those are not
+dicts: they have no .get().
+"""
+
+import copy
 import hashlib
 import hmac
 import itertools
@@ -23,6 +29,15 @@ WEBHOOK_SECRET = "whsec_test_secret"  # noqa: S105
 URLS = {"success_url": "https://example.test/ok", "cancel_url": "https://example.test/back"}
 
 _sequence = itertools.count(1)
+# Kept from before the fixtures put the fakes in their place.
+_Session = stripe.checkout.Session
+_Refund = stripe.Refund
+_PaymentIntent = stripe.PaymentIntent
+
+
+def as_reply(stripe_class, held):
+    """A real Stripe object with a copy of what Stripe holds now, as an API call returns."""
+    return stripe_class.construct_from(copy.deepcopy(held), "sk_test_fake")
 
 
 def held_booking(total="200.00", caution_fee="0.00", **kwargs):
@@ -64,10 +79,10 @@ class FakeStripeSessions:
             "metadata": kwargs["metadata"],
         }
         self.sessions[session_id] = session
-        return session
+        return as_reply(_Session, session)
 
     def retrieve(self, session_id, **kwargs):
-        return self.sessions[session_id]
+        return as_reply(_Session, self.sessions[session_id])
 
     def expire(self, session_id, **kwargs):
         session = self.sessions[session_id]
@@ -75,13 +90,14 @@ class FakeStripeSessions:
             raise stripe.InvalidRequestError("Only open sessions can be expired.", None)
         session["status"] = "expired"
         self.expire_calls.append(session_id)
-        return session
+        return as_reply(_Session, session)
 
     def complete(self, session_id, payment_status="paid"):
         """The customer finished the checkout: it can no longer be expired.
 
         The session then carries what Stripe reports on a finished one: the
         amount charged, the payment intent and whether the money has arrived.
+        Returns the session as Stripe holds it, for the test to change.
         """
         session = self.sessions[session_id]
         call = next(c for c in self.create_calls if c["metadata"] == session["metadata"])
@@ -145,7 +161,7 @@ class FakeStripeRefunds:
         self.on_create = None
 
     def add(self, payment, amount, kind=None, status="succeeded"):
-        """Add a refund as Stripe would hold it. kind None is a dashboard refund."""
+        """Add a refund as Stripe holds it, and return it. kind None is a dashboard refund."""
         refund = {
             "id": f"re_test_{next(_sequence)}",
             "object": "refund",
@@ -170,12 +186,12 @@ class FakeStripeRefunds:
             "metadata": kwargs["metadata"],
         }
         self.refunds.append(refund)
-        return refund
+        return as_reply(_Refund, refund)
 
     def retrieve(self, refund_id, **kwargs):
         """The refund as Stripe holds it now."""
         self.retrieve_calls.append(refund_id)
-        return next(r for r in self.refunds if r["id"] == refund_id)
+        return as_reply(_Refund, next(r for r in self.refunds if r["id"] == refund_id))
 
     def list(self, **kwargs):
         """One page of refunds, newest first, paged as Stripe pages them (10 by default)."""
@@ -186,7 +202,7 @@ class FakeStripeRefunds:
             ids = [r["id"] for r in matching]
             matching = matching[ids.index(after) + 1 :]
         limit = kwargs.get("limit", 10)
-        return FakeList(self, kwargs, matching[:limit], has_more=len(matching) > limit)
+        return refund_page(self, kwargs, matching[:limit], has_more=len(matching) > limit)
 
     def all_for(self, payment):
         """Every refund Stripe holds for a payment, across all pages."""
@@ -198,21 +214,25 @@ class FakeStripeRefunds:
         )
 
 
-class FakeList(dict):
-    """A page of a Stripe list, with auto_paging_iter() fetching the pages after it."""
+class RefundPage(stripe.ListObject):
+    """A real Stripe list whose next page comes from the fake instead of the network.
 
-    def __init__(self, source, params, data, has_more):
-        super().__init__(object="list", data=data, has_more=has_more)
-        self._source = source
-        self._params = params
+    Only list() is replaced, so auto_paging_iter() is the library's own.
+    """
 
-    def auto_paging_iter(self):
-        page = self
-        while True:
-            yield from page["data"]
-            if not page["has_more"] or not page["data"]:
-                return
-            page = self._source.list(**{**self._params, "starting_after": page["data"][-1]["id"]})
+    def list(self, **params):
+        return self._source.list(**params)
+
+
+def refund_page(source, params, data, has_more):
+    """One page of refunds, as stripe.Refund.list returns it."""
+    page = as_reply(
+        RefundPage, {"object": "list", "url": "/v1/refunds", "data": data, "has_more": has_more}
+    )
+    # Set past StripeObject.__setattr__, which would make _source a field of the reply.
+    object.__setattr__(page, "_source", source)
+    page._retrieve_params = params
+    return page
 
 
 class FakeStripePaymentIntents:
@@ -222,11 +242,12 @@ class FakeStripePaymentIntents:
         self.statuses = {}
 
     def retrieve(self, intent_id, **kwargs):
-        return {
+        intent = {
             "id": intent_id,
             "object": "payment_intent",
             "status": self.statuses.get(intent_id, "processing"),
         }
+        return as_reply(_PaymentIntent, intent)
 
 
 def charge_refunded_event(payment, refunds):
