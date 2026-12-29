@@ -263,6 +263,7 @@ Targets on Lighthouse mobile: Performance 90 or more, Largest Contentful Paint u
 - The browser audits check every page for sideways scrolling, tap targets, text size and
   contrast: `tests/test_responsive.py` and `tests/test_staff_responsive.py` in Chromium, and
   `tests/test_ios_safari.py` in WebKit with iPhone profiles.
+- `tests/test_actions_menu.py` opens the staff Actions menu at phone widths in both browsers.
 - A browser audit is **skipped**, not failed, when its browser is missing. The development
   image includes Chromium only, so read the skip list and install WebKit
   (`playwright install --with-deps webkit`) for a complete run.

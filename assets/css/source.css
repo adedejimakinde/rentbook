@@ -2433,9 +2433,18 @@
     position: sticky;
     top: 0;
     z-index: 30;
+    border-bottom: 1px solid transparent;
+  }
+
+  /* The frosted background is on a pseudo-element: a backdrop-filter on the header itself
+     would make position: fixed children, like the Actions sheet, fixed to the header. */
+  .app-head::before {
+    content: "";
+    position: absolute;
+    inset: 0 0 -1px;
+    z-index: -1;
     background: color-mix(in srgb, var(--color-surface-soft) 92%, transparent);
     backdrop-filter: saturate(1.4) blur(10px);
-    border-bottom: 1px solid transparent;
   }
 
   .app-head-bar {
@@ -2905,6 +2914,13 @@
     z-index: 55;
     background: rgba(36, 22, 52, 0.36);
     cursor: default;
+  }
+
+  /* The menu can only rise as high as its header, so lift the header over the tab bar (40). */
+  @media (max-width: 767.98px) {
+    .app-head:has(.app-menu[open]) {
+      z-index: 50;
+    }
   }
 
   .app-menu-grip {
