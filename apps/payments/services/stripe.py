@@ -81,6 +81,44 @@ def _secret_key():
     return settings.STRIPE_SECRET_KEY
 
 
+# Every answer from Stripe's API comes in through the helpers below, which turn
+# it into a plain dict, the same shape as a webhook payload. The library's own
+# objects are not dicts (they have no .get()), so none may go further than this.
+
+
+def _retrieve_session(session_id):
+    """A Checkout session as Stripe holds it now, as a plain dict."""
+    return stripe.checkout.Session.retrieve(session_id, api_key=_secret_key()).to_dict()
+
+
+def _create_session(**params):
+    """Create a Checkout session and return it as a plain dict."""
+    return stripe.checkout.Session.create(api_key=_secret_key(), **params).to_dict()
+
+
+def _retrieve_intent(intent_id):
+    """A payment intent as Stripe holds it now, as a plain dict."""
+    return stripe.PaymentIntent.retrieve(intent_id, api_key=_secret_key()).to_dict()
+
+
+def _create_refund(**params):
+    """Create a refund and return it as a plain dict."""
+    return stripe.Refund.create(api_key=_secret_key(), **params).to_dict()
+
+
+def _retrieve_refund(refund_id):
+    """A refund as Stripe holds it now, as a plain dict."""
+    return stripe.Refund.retrieve(refund_id, api_key=_secret_key()).to_dict()
+
+
+def _list_refunds(payment):
+    """Every refund Stripe holds for a payment, reading all pages, as plain dicts."""
+    listing = stripe.Refund.list(
+        payment_intent=payment.stripe_payment_intent_id, limit=100, api_key=_secret_key()
+    )
+    return [refund.to_dict() for refund in listing.auto_paging_iter()]
+
+
 def _settle_open_checkouts(booking, reuse=None):
     """Deal with a locked booking's unfinished Checkout sessions before more money is taken.
 
@@ -97,7 +135,7 @@ def _settle_open_checkouts(booking, reuse=None):
             raise PaymentError(MISMATCHED)
         session_id = payment.stripe_checkout_session_id
         if session_id:
-            session = stripe.checkout.Session.retrieve(session_id, api_key=_secret_key())
+            session = _retrieve_session(session_id)
             if session["status"] == "open":
                 if reuse == (payment.kind, payment.amount, payment.caution_amount):
                     return session
@@ -167,9 +205,7 @@ def resolve_mismatch(payment, resolution, *, by):
         payment = Payment.objects.select_for_update().get(pk=payment.pk)
         if payment.status != Payment.Status.PENDING or payment.mismatch_flagged_at is None:
             raise PaymentError("This payment is not waiting on a charged-amount mismatch.")
-        session = stripe.checkout.Session.retrieve(
-            payment.stripe_checkout_session_id, api_key=_secret_key()
-        )
+        session = _retrieve_session(payment.stripe_checkout_session_id)
         intent_id = session.get("payment_intent")
         cents = session.get("amount_total") or 0
         if resolution == Resolution.ACCEPT:
@@ -189,8 +225,7 @@ def resolve_mismatch(payment, resolution, *, by):
                     "This payment is still clearing, so it cannot be refunded yet. "
                     "Try again once it has cleared, or record the amount charged."
                 )
-            refund = stripe.Refund.create(
-                api_key=_secret_key(),
+            refund = _create_refund(
                 idempotency_key=f"rentbook-mismatch-refund-{payment.pk}",
                 payment_intent=intent_id,
                 amount=cents,
@@ -304,7 +339,7 @@ def create_checkout_session(booking, kind, *, success_url, cancel_url, requested
     handed the first one's session. If Stripe fails or times out, nothing is
     saved.
     """
-    api_key = _secret_key()
+    _secret_key()  # Fails here, before anything is locked, when Stripe is not set up.
     with transaction.atomic():
         booking = ledger.lock_booking(booking.pk)
         amount, caution = _amount_due(booking, kind, requested)
@@ -334,8 +369,7 @@ def create_checkout_session(booking, kind, *, success_url, cancel_url, requested
             "kind": str(kind),
             "payment_id": str(payment.pk),
         }
-        session = stripe.checkout.Session.create(
-            api_key=api_key,
+        session = _create_session(
             idempotency_key=f"rentbook-payment-{payment.pk}",
             mode="payment",
             payment_method_types=["card", "us_bank_account"],
@@ -478,14 +512,6 @@ def _fail_refund_entry(payment, refund):
     return entry, was_counted
 
 
-def _list_refunds(payment):
-    """Every refund Stripe holds for a payment, reading all pages."""
-    listing = stripe.Refund.list(
-        payment_intent=payment.stripe_payment_intent_id, limit=100, api_key=_secret_key()
-    )
-    return list(listing.auto_paging_iter())
-
-
 def _fail_stale_pending_refunds(payment, listed_refunds):
     """Fail refund entries Stripe never received, once they are old enough to be sure.
 
@@ -508,7 +534,7 @@ def _fail_stale_pending_refunds(payment, listed_refunds):
 
 def _current_refunds(listed):
     """Each listed refund fetched again from Stripe, as it stands now."""
-    return [stripe.Refund.retrieve(refund["id"], api_key=_secret_key()) for refund in listed]
+    return [_retrieve_refund(refund["id"]) for refund in listed]
 
 
 def sync_refunds(payment, *, reported_total=ZERO, received_by=None, failed_ids=()):
@@ -620,8 +646,7 @@ def _issue_refund(entry, kind):
     """
     payment = entry.refund_of
     try:
-        refund = stripe.Refund.create(
-            api_key=_secret_key(),
+        refund = _create_refund(
             idempotency_key=f"rentbook-refund-entry-{entry.pk}",
             payment_intent=payment.stripe_payment_intent_id,
             amount=to_cents(entry.amount),
@@ -677,9 +702,7 @@ def refund_rental(payment, amount, *, received_by=None):
 
 def _sync_checkout(payment):
     """Settle one pending checkout payment from its session (and intent) at Stripe."""
-    session = stripe.checkout.Session.retrieve(
-        payment.stripe_checkout_session_id, api_key=_secret_key()
-    )
+    session = _retrieve_session(payment.stripe_checkout_session_id)
     if session["status"] == "expired":
         ledger.record_failure(payment.pk)
         return
@@ -693,7 +716,7 @@ def _sync_checkout(payment):
         return
     if session.get("payment_status") != "unpaid" or not intent_id:
         return
-    intent = stripe.PaymentIntent.retrieve(intent_id, api_key=_secret_key())
+    intent = _retrieve_intent(intent_id)
     if intent["status"] == "succeeded":
         ledger.record_success(payment.pk, payment_intent_id=intent_id, method=Payment.Method.ACH)
     elif intent["status"] in ("requires_payment_method", "canceled"):

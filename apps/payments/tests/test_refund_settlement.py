@@ -1,6 +1,5 @@
 """Refund entries are settled from what Stripe holds now, never from an old list."""
 
-import copy
 from datetime import timedelta
 from decimal import Decimal
 from unittest import mock
@@ -11,7 +10,7 @@ import stripe
 from apps.bookings.models import Booking
 from apps.payments.models import Payment
 from apps.payments.services import stripe as stripe_service
-from apps.payments.tests.helpers import FakeList, event, held_booking, pay, post_event
+from apps.payments.tests.helpers import event, held_booking, pay, post_event, refund_page
 
 pytestmark = pytest.mark.django_db
 
@@ -44,7 +43,7 @@ def test_an_older_overlapping_sync_cannot_undo_a_refund_stripe_failed(client, pa
         calls.append(kwargs)
         if len(calls) > 1:
             return real_list(**kwargs)
-        older = FakeList(refunds, kwargs, copy.deepcopy(refunds.refunds), has_more=False)
+        older = refund_page(refunds, kwargs, refunds.refunds, has_more=False)
         refunds.refunds[0]["status"] = "failed"
         assert post_event(client, event("refund.failed", refunds.refunds[0])).status_code == 200
         return older
