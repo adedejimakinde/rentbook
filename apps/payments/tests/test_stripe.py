@@ -167,7 +167,7 @@ def test_amount_cannot_be_changed_from_the_client_side(client):
     payment, create_kwargs = start_checkout(booking, Payment.Kind.FULL)
     assert payment.amount == D("200.00")
     assert [line["price_data"]["unit_amount"] for line in create_kwargs["line_items"]] == [20000]
-    assert create_kwargs["payment_method_types"] == ["card", "us_bank_account"]
+    assert create_kwargs["allowed_payment_method_types"] == ["card", "us_bank_account"]
     assert create_kwargs["metadata"] == {
         "booking_id": str(booking.pk),
         "kind": "full",

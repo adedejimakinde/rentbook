@@ -2,7 +2,8 @@
 
 The fakes keep what Stripe holds as plain dicts, which tests may change, and
 answer every call with real Stripe objects, as the library does. Those are not
-dicts: they have no .get().
+dicts: they have no .get(). Creating and listing refuse any parameter the
+installed library does not list, as Stripe does.
 """
 
 import copy
@@ -20,10 +21,13 @@ import stripe
 from django.db import connection
 from django.urls import reverse
 from django.utils import timezone
+from stripe.params import RefundCreateParams, RefundListParams
+from stripe.params.checkout import SessionCreateParams
 
 from apps.bookings.models import Booking
 from apps.bookings.tests.factories import BookingFactory, BookingItemFactory
 from apps.payments.services import stripe as stripe_service
+from apps.payments.tests.stripe_params import check_params
 
 WEBHOOK_SECRET = "whsec_test_secret"  # noqa: S105
 URLS = {"success_url": "https://example.test/ok", "cancel_url": "https://example.test/back"}
@@ -67,6 +71,7 @@ class FakeStripeSessions:
         self.on_create = None
 
     def create(self, **kwargs):
+        check_params(SessionCreateParams, kwargs)
         if self.on_create is not None:
             self.on_create(kwargs)
         self.create_calls.append(kwargs)
@@ -174,6 +179,7 @@ class FakeStripeRefunds:
         return refund
 
     def create(self, **kwargs):
+        check_params(RefundCreateParams, kwargs)
         if self.on_create is not None:
             self.on_create(kwargs)
         self.create_calls.append(kwargs)
@@ -195,6 +201,7 @@ class FakeStripeRefunds:
 
     def list(self, **kwargs):
         """One page of refunds, newest first, paged as Stripe pages them (10 by default)."""
+        check_params(RefundListParams, kwargs)
         intent = kwargs["payment_intent"]
         matching = [r for r in reversed(self.refunds) if r["payment_intent"] == intent]
         after = kwargs.get("starting_after")
