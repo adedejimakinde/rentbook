@@ -372,7 +372,7 @@ def create_checkout_session(booking, kind, *, success_url, cancel_url, requested
         session = _create_session(
             idempotency_key=f"rentbook-payment-{payment.pk}",
             mode="payment",
-            payment_method_types=["card", "us_bank_account"],
+            allowed_payment_method_types=["card", "us_bank_account"],
             line_items=line_items,
             metadata=metadata,
             payment_intent_data={"metadata": metadata},
